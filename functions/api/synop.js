@@ -799,10 +799,12 @@ class SynopValidatorJS {
 
       case '5':
         this.checkOrder(idx, tok, 'Seksi 1', state, 6);
-        if (!/^5[0-8]\d{3}$/.test(tok)) {
+        if (tok === '5////') {
+          this.addDecoded('Seksi 1 (Utama)', tok, 'Kecenderungan Tekanan 3 Jam (5appp): Tidak dilaporkan / wilayah tropis');
+        } else if (!/^5[0-8]\d{3}$/.test(tok)) {
           this.addDiag(idx, tok, 'Seksi 1', 'error',
             `Format Kecenderungan Tekanan 5appp ('${tok}') tidak valid.`,
-            'Gunakan 5 + a (0–8) + 3 digit perubahan tekanan 3 jam dalam persepuluhan hPa.'
+            'Gunakan 5 + a (0–8) + 3 digit perubahan tekanan 3 jam, atau 5//// jika tidak dilaporkan.'
           );
         } else {
           const a = tok[1], pppStr = tok.slice(2, 5), ppp = parseInt(pppStr, 10) / 10.0;
@@ -1257,6 +1259,7 @@ class SynopValidatorJS {
       );
     }
 
+    // Validasi Tekanan: QFF >= QFE, batas wajar selisih hingga 220 hPa untuk stasiun dataran tinggi / pegunungan (misal Ruteng, Wamena)
     if (this.ctx.qfe !== null && this.ctx.qff !== null) {
       const diffP = this.ctx.qff - this.ctx.qfe;
       if (diffP < 0) {
@@ -1264,10 +1267,10 @@ class SynopValidatorJS {
           `Tekanan permukaan laut QFF (${this.ctx.qff.toFixed(1)} hPa) lebih kecil dari tekanan stasiun QFE (${this.ctx.qfe.toFixed(1)} hPa).`,
           'Untuk stasiun di atas permukaan laut, QFF harus >= QFE.'
         );
-      } else if (diffP >= 60.0) {
+      } else if (diffP >= 220.0) {
         this.addDiag(-1, '3P0P0P0P0 / 4PPPP', 'Lintas Seksi', 'warning',
-          `Selisih QFF dan QFE terlalu besar (${diffP.toFixed(1)} hPa >= 60 hPa) untuk wilayah dataran rendah Indonesia.`,
-          'Periksa kembali pembacaan barometer QFE/QFF atau tanda ribuan tekanan.'
+          `Selisih QFF dan QFE (${diffP.toFixed(1)} hPa) sangat besar (setara elevasi > 2.000 mdpl).`,
+          'Periksa kembali pembacaan barometer QFE/QFF atau tanda ribuan tekanan jika stasiun bukan di pegunungan tinggi.'
         );
       }
     }

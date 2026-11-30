@@ -27,6 +27,12 @@ async function onRequestPost(context) {
     const body = await context.request.json();
     const T_C = parseFloat(body.temp);
     const mode = body.mode || "td";
+    const qfeRaw = parseFloat(body.qfe);
+    const elevRaw = parseFloat(body.elev);
+    const hasCustomQfe = !isNaN(qfeRaw) && qfeRaw > 300 && qfeRaw < 1100;
+    const hasCustomElev = !isNaN(elevRaw) && elevRaw > 0;
+    const p0 = hasCustomQfe ? qfeRaw : 1013.25;
+    const z0 = hasCustomElev ? elevRaw : 0;
     if (isNaN(T_C)) {
       return new Response(JSON.stringify({ error: "Suhu udara harus berupa angka yang valid." }), {
         status: 400,
@@ -37,7 +43,6 @@ async function onRequestPost(context) {
     const g = 9.80665, Ra = 287.05, Rv = 461.5;
     const cpa = 1005, cpv = 1870, cvl = 4190;
     const L0 = 2501e3, Ttrip = 273.16, etrip = 611.65;
-    const p0 = 1013.25;
     const esRomps = /* @__PURE__ */ __name2((temp) => etrip * Math.pow(temp / Ttrip, (cpv - cvl) / Rv) * Math.exp((L0 - (cpv - cvl) * Ttrip) / Rv * (1 / Ttrip - 1 / temp)), "esRomps");
     const eSat = esRomps(T);
     let eActual, RH, Td, Td_C;
@@ -73,14 +78,6 @@ async function onRequestPost(context) {
       eActual = esRomps(Td);
       RH = eActual / eSat;
     }
-    const a = cpa / Ra + (cvl - cpv) / Rv;
-    const b = -(L0 - (cpv - cvl) * Ttrip) / (Rv * T);
-    const c = b / a;
-    const arg = Math.pow(RH, 1 / a) * c * Math.exp(c);
-    const W = lambertWm1(arg);
-    const T_cb_romps = c / W * T;
-    const z_AGL_romps = cpa / g * (T - T_cb_romps);
-    const p_cb_romps = p0 * Math.pow(T_cb_romps / T, cpa / Ra);
     const p0_Pa = p0 * 100;
     const qv = Ra / Rv * eActual / (p0_Pa - eActual + Ra / Rv * eActual);
     const cpm = (1 - qv) * cpa + qv * cpv;
@@ -92,26 +89,28 @@ async function onRequestPost(context) {
     const Wm = lambertWm1(argm);
     const T_cb_moist = cm / Wm * T;
     const z_AGL_moist = cpm / g * (T - T_cb_moist);
+    const z_ASL_moist = z0 + z_AGL_moist;
     const p_cb_moist = p0 * Math.pow(T_cb_moist / T, cpm / Rm);
     const T_cb_bolton = 1 / (1 / (Td - 56) + Math.log(T / Td) / 800) + 56;
     const z_AGL_bolton = cpa / g * (T - T_cb_bolton);
+    const z_ASL_bolton = z0 + z_AGL_bolton;
     const p_cb_bolton = p0 * Math.pow(T_cb_bolton / T, cpa / Ra);
     const result = {
       rh_percent: (RH * 100).toFixed(1),
       td_celsius: Td_C.toFixed(1),
-      romps_dry: {
-        T_cb: (T_cb_romps - 273.15).toFixed(2),
-        z_AGL: z_AGL_romps.toFixed(1),
-        p_cb: p_cb_romps.toFixed(1)
-      },
+      p0_used: p0.toFixed(1),
+      z0_used: z0.toFixed(0),
+      show_asl: hasCustomElev,
       romps_moist: {
         T_cb: (T_cb_moist - 273.15).toFixed(2),
         z_AGL: z_AGL_moist.toFixed(1),
+        z_ASL: z_ASL_moist.toFixed(1),
         p_cb: p_cb_moist.toFixed(1)
       },
       bolton: {
         T_cb: (T_cb_bolton - 273.15).toFixed(2),
         z_AGL: z_AGL_bolton.toFixed(1),
+        z_ASL: z_ASL_bolton.toFixed(1),
         p_cb: p_cb_bolton.toFixed(1)
       }
     };
@@ -1088,14 +1087,16 @@ var SynopValidatorJS = class {
         break;
       case "5":
         this.checkOrder(idx, tok, "Seksi 1", state, 6);
-        if (!/^5[0-8]\d{3}$/.test(tok)) {
+        if (tok === "5////") {
+          this.addDecoded("Seksi 1 (Utama)", tok, "Kecenderungan Tekanan 3 Jam (5appp): Tidak dilaporkan / wilayah tropis");
+        } else if (!/^5[0-8]\d{3}$/.test(tok)) {
           this.addDiag(
             idx,
             tok,
             "Seksi 1",
             "error",
             `Format Kecenderungan Tekanan 5appp ('${tok}') tidak valid.`,
-            "Gunakan 5 + a (0\u20138) + 3 digit perubahan tekanan 3 jam dalam persepuluhan hPa."
+            "Gunakan 5 + a (0\u20138) + 3 digit perubahan tekanan 3 jam, atau 5//// jika tidak dilaporkan."
           );
         } else {
           const a = tok[1], pppStr = tok.slice(2, 5), ppp = parseInt(pppStr, 10) / 10;
@@ -1609,14 +1610,14 @@ var SynopValidatorJS = class {
           `Tekanan permukaan laut QFF (${this.ctx.qff.toFixed(1)} hPa) lebih kecil dari tekanan stasiun QFE (${this.ctx.qfe.toFixed(1)} hPa).`,
           "Untuk stasiun di atas permukaan laut, QFF harus >= QFE."
         );
-      } else if (diffP >= 60) {
+      } else if (diffP >= 220) {
         this.addDiag(
           -1,
           "3P0P0P0P0 / 4PPPP",
           "Lintas Seksi",
           "warning",
-          `Selisih QFF dan QFE terlalu besar (${diffP.toFixed(1)} hPa >= 60 hPa) untuk wilayah dataran rendah Indonesia.`,
-          "Periksa kembali pembacaan barometer QFE/QFF atau tanda ribuan tekanan."
+          `Selisih QFF dan QFE (${diffP.toFixed(1)} hPa) sangat besar (setara elevasi > 2.000 mdpl).`,
+          "Periksa kembali pembacaan barometer QFE/QFF atau tanda ribuan tekanan jika stasiun bukan di pegunungan tinggi."
         );
       }
     }

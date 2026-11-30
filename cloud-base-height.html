@@ -15,15 +15,7 @@
       --border: #e5e7eb;
     }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
-    }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; display: flex; flex-direction: column; min-height: 100vh; }
     header {
       background: linear-gradient(135deg, var(--primary), var(--secondary));
       color: white;
@@ -46,22 +38,9 @@
     }
     nav a:hover, nav a.active { background: rgba(255,255,255,0.32); }
 
-    .container {
-      max-width: 980px;
-      margin: 1.5rem auto;
-      padding: 0 1rem;
-      flex: 1;
-      width: 100%;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-      gap: 1.5rem;
-      align-items: start;
-    }
-    @media (max-width: 820px) {
-      .grid { grid-template-columns: 1fr; }
-    }
+    .container { max-width: 980px; margin: 1.5rem auto; padding: 0 1rem; flex: 1; width: 100%; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1.5rem; align-items: start; }
+    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
 
     .card {
       background: var(--card);
@@ -70,20 +49,14 @@
       box-shadow: 0 2px 10px rgba(0,0,0,0.04);
       border: 1px solid var(--border);
     }
-    h2 {
-      margin-top: 0;
-      font-size: clamp(1.05rem, 2.8vw, 1.2rem);
-      color: var(--primary);
-      border-bottom: 2px solid var(--bg);
-      padding-bottom: 0.55rem;
-    }
+    h2 { margin-top: 0; font-size: clamp(1.05rem, 2.8vw, 1.2rem); color: var(--primary); border-bottom: 2px solid var(--bg); padding-bottom: 0.55rem; }
 
-    .form-group { margin-bottom: 1.05rem; }
+    .form-group { margin-bottom: 1rem; }
     label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 0.3rem; }
     .hint { font-size: 0.78rem; color: var(--muted); display: block; margin-top: 0.25rem; }
     input {
       width: 100%;
-      padding: 0.65rem 0.75rem;
+      padding: 0.62rem 0.75rem;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
       font-size: 1rem;
@@ -112,11 +85,23 @@
       cursor: pointer;
       transition: all 0.2s;
     }
-    .mode-btn.active {
-      background: var(--card);
-      color: var(--primary);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    .mode-btn.active { background: var(--card); color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+    details.advanced-box {
+      margin-bottom: 1rem;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.85rem;
     }
+    details.advanced-box summary {
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--primary);
+      user-select: none;
+    }
+    .advanced-content { margin-top: 0.85rem; }
 
     button.primary-btn {
       width: 100%;
@@ -129,7 +114,7 @@
       font-weight: 600;
       cursor: pointer;
       transition: background 0.2s;
-      margin-top: 0.4rem;
+      margin-top: 0.2rem;
     }
     button.primary-btn:hover { background: var(--secondary); }
     button.primary-btn:disabled { background: #94a3b8; cursor: not-allowed; }
@@ -150,14 +135,14 @@
       border-left: 4px solid var(--secondary);
       padding: 0.7rem 0.9rem;
       border-radius: 6px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       margin-bottom: 1.15rem;
+      line-height: 1.5;
     }
 
-    /* Kartu Hasil Responsif */
     .results-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
       gap: 1rem;
     }
     .result-box {
@@ -169,41 +154,13 @@
       flex-direction: column;
       justify-content: space-between;
     }
-    .result-box.featured {
-      background: #f0f7ff;
-      border-color: #bfdbfe;
-    }
-    .method-title {
-      font-size: 0.88rem;
-      font-weight: 700;
-      color: var(--primary);
-      margin-bottom: 0.5rem;
-    }
-    .height-value {
-      font-size: clamp(1.65rem, 4vw, 2.05rem);
-      font-weight: 800;
-      color: var(--primary);
-      line-height: 1.2;
-      margin: 0.25rem 0 0.75rem;
-    }
-    .height-unit {
-      font-size: 0.95rem;
-      font-weight: 600;
-      color: var(--muted);
-    }
-    .meta-list {
-      border-top: 1px solid var(--border);
-      padding-top: 0.6rem;
-      font-size: 0.83rem;
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      gap: 0.3rem;
-    }
-    .meta-row {
-      display: flex;
-      justify-content: space-between;
-    }
+    .result-box.featured { background: #f0f7ff; border-color: #bfdbfe; }
+    .method-title { font-size: 0.88rem; font-weight: 700; color: var(--primary); margin-bottom: 0.35rem; }
+    .height-label { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .height-value { font-size: clamp(1.65rem, 4vw, 2.05rem); font-weight: 800; color: var(--primary); line-height: 1.2; margin: 0.15rem 0 0.75rem; }
+    .height-unit { font-size: 0.95rem; font-weight: 600; color: var(--muted); }
+    .meta-list { border-top: 1px solid var(--border); padding-top: 0.6rem; font-size: 0.83rem; color: var(--text); display: flex; flex-direction: column; gap: 0.35rem; }
+    .meta-row { display: flex; justify-content: space-between; gap: 0.5rem; }
     .meta-label { color: var(--muted); }
 
     footer {
@@ -226,6 +183,7 @@
   <nav>
     <a href="index.html">Beranda</a>
     <a href="cloud-base-height.html" class="active">Ketinggian Dasar Awan</a>
+    <a href="synop-validator.html">Validator SYNOP</a>
   </nav>
 </header>
 
@@ -258,6 +216,22 @@
         <input type="number" id="rh" step="1" min="1" max="100" value="75" />
         <span class="hint">Persentase kelembapan udara di lokasi Anda (1% – 100%)</span>
       </div>
+
+      <details class="advanced-box">
+        <summary>Pengaturan Lanjutan / Dataran Tinggi (Opsional)</summary>
+        <div class="advanced-content">
+          <div class="form-group">
+            <label for="qfe">Tekanan Udara Setempat / QFE (hPa)</label>
+            <input type="number" id="qfe" step="0.1" placeholder="Otomatis 1013.25 hPa jika kosong" />
+            <span class="hint">Sangat disarankan diisi jika berada di dataran tinggi (misal Ruteng ~889.7 hPa)</span>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="elev">Ketinggian Lokasi / Elevasi (meter dpl)</label>
+            <input type="number" id="elev" step="1" placeholder="Otomatis 0 m dpl jika kosong" />
+            <span class="hint">Isi untuk menampilkan tinggi dasar awan dari permukaan laut (ASL)</span>
+          </div>
+        </div>
+      </details>
 
       <button id="btnHitung" class="primary-btn" onclick="analisisCloudBase()">Hitung Ketinggian Awan</button>
 
@@ -300,7 +274,9 @@
       mode: currentMode,
       temp: document.getElementById('temp').value,
       td: document.getElementById('td').value,
-      rh: document.getElementById('rh').value
+      rh: document.getElementById('rh').value,
+      qfe: document.getElementById('qfe').value,
+      elev: document.getElementById('elev').value
     };
 
     btn.disabled = true;
@@ -323,15 +299,25 @@
 
       summaryInfo.innerHTML =
         `Kelembapan Udara (RH): <strong>${data.rh_percent}%</strong> &bull; ` +
-        `Suhu Titik Embun (Td): <strong>${data.td_celsius} °C</strong>`;
+        `Titik Embun (Td): <strong>${data.td_celsius} °C</strong><br>` +
+        `Tekanan Awal: <strong>${data.p0_used} hPa</strong> &bull; Elevasi Lokasi: <strong>${data.z0_used} m dpl</strong>`;
+
+      const aslRowRomps = data.show_asl
+        ? `<div class="meta-row"><span class="meta-label">Dari Permukaan Laut (ASL)</span><strong>${data.romps_moist.z_ASL} m</strong></div>`
+        : '';
+      const aslRowBolton = data.show_asl
+        ? `<div class="meta-row"><span class="meta-label">Dari Permukaan Laut (ASL)</span><strong>${data.bolton.z_ASL} m</strong></div>`
+        : '';
 
       resultCards.innerHTML = `
         <div class="result-box featured">
           <div>
             <div class="method-title">Metode Romps (2017)</div>
+            <div class="height-label">Dari Permukaan Tanah</div>
             <div class="height-value">${data.romps_moist.z_AGL} <span class="height-unit">meter</span></div>
           </div>
           <div class="meta-list">
+            ${aslRowRomps}
             <div class="meta-row">
               <span class="meta-label">Suhu Dasar Awan</span>
               <strong>${data.romps_moist.T_cb} °C</strong>
@@ -346,9 +332,11 @@
         <div class="result-box">
           <div>
             <div class="method-title">Metode Bolton (1980)</div>
+            <div class="height-label">Dari Permukaan Tanah</div>
             <div class="height-value">${data.bolton.z_AGL} <span class="height-unit">meter</span></div>
           </div>
           <div class="meta-list">
+            ${aslRowBolton}
             <div class="meta-row">
               <span class="meta-label">Suhu Dasar Awan</span>
               <strong>${data.bolton.T_cb} °C</strong>
@@ -362,7 +350,7 @@
       `;
 
     } catch (err) {
-      summaryInfo.innerHTML = `<span style="color:#dc2626;">Gagal terhubung ke server perhitungan. Pastikan website dijalankan melalui Wrangler atau Cloudflare Pages.</span>`;
+      summaryInfo.innerHTML = `<span style="color:#dc2626;">Gagal terhubung ke server perhitungan.</span>`;
     } finally {
       btn.disabled = false;
       btn.textContent = "Hitung Ketinggian Awan";
