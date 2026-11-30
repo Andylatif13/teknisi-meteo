@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Validator &amp; Penerjemah Sandi SYNOP — Teknisi Meteo</title>
+  <style>
+    :root {
+      --primary: #0f4c81;
+      --secondary: #1e88e5;
+      --bg: #f4f7fa;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; display: flex; flex-direction: column; min-height: 100vh; }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: white;
+      padding: clamp(1.25rem, 3vw, 1.85rem) 1rem;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    header h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 1.95rem); letter-spacing: 0.5px; }
+    header p { margin: 0.35rem 0 0; opacity: 0.94; font-size: clamp(0.88rem, 2.5vw, 0.98rem); }
+    nav { margin-top: 1.1rem; display: flex; justify-content: center; gap: 0.65rem; flex-wrap: wrap; }
+    nav a {
+      color: white;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 0.45rem 0.95rem;
+      background: rgba(255,255,255,0.16);
+      border-radius: 6px;
+      transition: background 0.2s;
+    }
+    nav a:hover, nav a.active { background: rgba(255,255,255,0.32); }
+
+    .container { max-width: 1080px; margin: 1.5rem auto; padding: 0 1rem; flex: 1; width: 100%; }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: clamp(1.1rem, 3vw, 1.5rem);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+      border: 1px solid var(--border);
+      margin-bottom: 1.35rem;
+    }
+    .card-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.85rem; }
+    h2 { margin: 0; font-size: clamp(1.05rem, 2.8vw, 1.2rem); color: var(--primary); }
+
+    textarea {
+      width: 100%;
+      padding: 0.85rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      line-height: 1.6;
+      resize: vertical;
+    }
+    textarea:focus { outline: none; border-color: var(--secondary); box-shadow: 0 0 0 3px rgba(30,136,229,0.15); }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 0.65rem; justify-content: flex-end; margin-top: 0.85rem; }
+    button {
+      padding: 0.68rem 1.25rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: background 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--secondary); }
+    .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-secondary { background: #e2e8f0; color: #334155; }
+    .btn-secondary:hover { background: #cbd5e1; }
+
+    .alert-box { padding: 1rem 1.2rem; border-radius: 10px; font-weight: 700; font-size: 1rem; margin-bottom: 1.25rem; }
+    .alert-success { background: #dcfce7; color: #166534; border-left: 5px solid #16a34a; }
+    .alert-warning { background: #fef3c7; color: #92400e; border-left: 5px solid #f59e0b; }
+    .alert-danger  { background: #fee2e2; color: #991b1b; border-left: 5px solid #dc2626; }
+
+    .diag-item { padding: 0.85rem 1rem; border-radius: 8px; background: #f8fafc; border: 1px solid var(--border); margin-bottom: 0.65rem; }
+    .diag-err  { border-left: 4px solid #dc2626; }
+    .diag-warn { border-left: 4px solid #d97706; }
+    .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; margin-right: 0.4rem; }
+    .badge-err  { background: #dc2626; color: white; }
+    .badge-warn { background: #f59e0b; color: #1f2937; }
+    .badge-sec  { background: #475569; color: white; }
+
+    .rekon-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 1rem;
+      line-height: 1.9;
+      word-spacing: 4px;
+    }
+    .tok-inline { padding: 2px 5px; border-radius: 4px; cursor: pointer; }
+    .tok-inline-err  { background: #fee2e2; color: #dc2626; font-weight: 700; border-bottom: 2px solid #dc2626; }
+    .tok-inline-warn { background: #fef3c7; color: #b45309; font-weight: 700; border-bottom: 2px solid #d97706; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 0.65rem 0.6rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; color: var(--primary); font-weight: 700; }
+    .mono { font-family: 'Consolas', 'Courier New', monospace; font-weight: 700; }
+
+    footer {
+      text-align: center;
+      padding: 1.25rem 1rem;
+      margin-top: 2rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+      border-top: 1px solid var(--border);
+      background: var(--card);
+    }
+    footer strong { color: var(--primary); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Teknisi Meteo</h1>
+  <p>Validator &amp; Penerjemah Berita Cuaca SYNOP (WMO FM-12 / BMKG)</p>
+  <nav>
+    <a href="index.html">Beranda</a>
+    <a href="cloud-base-height.html">Ketinggian Dasar Awan</a>
+    <a href="synop-validator.html" class="active">Validator SYNOP</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="card">
+    <div class="card-header">
+      <h2>Masukkan Sandi Berita SYNOP</h2>
+      <div style="display:flex; gap:0.5rem;">
+        <button type="button" class="btn-secondary" onclick="isiContoh()">Contoh Sandi</button>
+        <button type="button" class="btn-secondary" onclick="bersihkanInput()">Bersihkan</button>
+      </div>
+    </div>
+
+    <textarea id="synop_text" rows="4" placeholder="Tempel berita SYNOP di sini (mendukung header SMID/SIID maupun langsung AAXX ... =)"></textarea>
+
+    <div class="btn-row">
+      <button id="btnCek" class="btn-primary" onclick="cekSynop()">Periksa &amp; Terjemahkan Sandi</button>
+    </div>
+  </div>
+
+  <div id="hasilContainer" style="display: none;"></div>
+</div>
+
+<footer>
+  <strong>Teknisi Meteo</strong> &bull; Dibuat oleh <strong>Daenk with Someone</strong>
+</footer>
+
+<script>
+  function isiContoh() {
+    document.getElementById('synop_text').value =
+      "SMID53 WATT 280000\nAAXX 28004 97370 11566 40908 10284 20241 30082 40108 52012 70222 83100 333 20238 55086 55508 51560 70045 83818=";
+  }
+
+  function bersihkanInput() {
+    document.getElementById('synop_text').value = '';
+    document.getElementById('hasilContainer').style.display = 'none';
+    document.getElementById('hasilContainer').innerHTML = '';
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function tampilkanDetailToken(el) {
+    const box = document.getElementById('token-inspector');
+    box.style.display = 'block';
+    box.innerHTML = `<strong>Sandi <code>${escapeHtml(el.dataset.token)}</code>:</strong> ${escapeHtml(el.dataset.info)}`;
+  }
+
+  async function cekSynop() {
+    const btn = document.getElementById('btnCek');
+    const container = document.getElementById('hasilContainer');
+    const rawText = document.getElementById('synop_text').value;
+
+    btn.disabled = true;
+    btn.textContent = "Memeriksa Sandi...";
+
+    try {
+      const res = await fetch('/api/synop', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ synop_text: rawText })
+      });
+      const data = await res.json();
+
+      let html = '';
+
+      // 1. Banner Status
+      if (data.is_valid && data.warnings.length === 0) {
+        html += `<div class="alert-box alert-success">&#9989; Sandi Valid dan Siap Kirim (Correct and Ready for Send)</div>`;
+      } else if (data.is_valid && data.warnings.length > 0) {
+        html += `<div class="alert-box alert-warning">&#9888;&#65039; Sandi Valid dengan ${data.warnings.length} Catatan Peringatan</div>`;
+      } else {
+        html += `<div class="alert-box alert-danger">&#10060; Ditemukan ${data.errors.length} Kesalahan — Periksa Kembali Sebelum Mengirim</div>`;
+      }
+
+      // 2. Daftar Kesalahan & Peringatan
+      const allDiags = [...data.errors, ...data.warnings];
+      if (allDiags.length > 0) {
+        html += `<div class="card"><h2>Daftar Kesalahan &amp; Peringatan</h2><div style="margin-top:0.85rem;">`;
+        allDiags.forEach(d => {
+          const isErr = d.severity === 'error';
+          html += `
+            <div class="diag-item ${isErr ? 'diag-err' : 'diag-warn'}">
+              <div style="margin-bottom:0.3rem;">
+                <span class="badge ${isErr ? 'badge-err' : 'badge-warn'}">${d.severity.toUpperCase()}</span>
+                <span class="badge badge-sec">${escapeHtml(d.section)}</span>
+                ${d.token ? `<code class="mono">${escapeHtml(d.token)}</code>` : ''}
+              </div>
+              <div style="font-weight:600; font-size:0.92rem;">${escapeHtml(d.message)}</div>
+              <div style="font-size:0.84rem; color:#475569; margin-top:0.2rem;"><strong>Saran Perbaikan:</strong> ${escapeHtml(d.suggestion)}</div>
+            </div>
+          `;
+        });
+        html += `</div></div>`;
+      }
+
+      // 3. Highlight Sandi Langsung
+      if (data.tokens && data.tokens.length > 0 && (!data.is_valid || data.warnings.length > 0)) {
+        html += `
+          <div class="card">
+            <div class="card-header">
+              <h2>Penanda Kesalahan pada Baris Sandi</h2>
+              <small style="color:#64748b;">Klik sandi berwarna merah/kuning untuk melihat detail.</small>
+            </div>
+            <div class="rekon-box">
+              ${data.tokens.map(t => {
+                let cls = 'tok-inline';
+                if (t.status === 'error') cls += ' tok-inline-err';
+                else if (t.status === 'warning') cls += ' tok-inline-warn';
+                const tip = t.messages.length === 0 ? `${t.section} — Valid` : `${t.section}: ${t.messages.join(' | ')}`;
+                return `<span class="${cls}" title="${escapeHtml(tip)}" onclick="tampilkanDetailToken(this)" data-token="${escapeHtml(t.text)}" data-info="${escapeHtml(tip)}">${escapeHtml(t.text)}</span>`;
+              }).join(' ')}
+            </div>
+            <div id="token-inspector" style="display:none; margin-top:0.75rem; padding:0.65rem 0.85rem; background:#f1f5f9; border-radius:6px; font-size:0.86rem;"></div>
+          </div>
+        `;
+      }
+
+      // 4. Tabel Dekode Parameter
+      if (data.decoded && data.decoded.length > 0) {
+        html += `
+          <div class="card">
+            <h2 style="margin-bottom:0.85rem;">Hasil Terjemahan Parameter Meteorologi</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:175px;">Seksi</th>
+                    <th style="width:120px;">Kelompok</th>
+                    <th>Arti Parameter Meteorologi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${data.decoded.map(r => `
+                    <tr>
+                      <td style="font-weight:600; color:#0f4c81;">${escapeHtml(r.section)}</td>
+                      <td class="mono">${escapeHtml(r.code)}</td>
+                      <td>${escapeHtml(r.meaning)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+      container.style.display = 'block';
+    } catch (err) {
+      alert("Gagal terhubung ke server validator SYNOP.");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Periksa & Terjemahkan Sandi";
+    }
+  }
+</script>
+
+</body>
+</html>

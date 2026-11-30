@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Teknisi Meteo — Kalkulator Cuaca & Atmosfer</title>
+  <title>Teknisi Meteo — Kalkulator Cuaca &amp; Validator SYNOP</title>
   <style>
     :root {
       --primary: #0f4c81;
@@ -47,7 +47,7 @@
     nav a:hover, nav a.active { background: rgba(255,255,255,0.32); }
 
     .container {
-      max-width: 960px;
+      max-width: 1020px;
       margin: 1.75rem auto;
       padding: 0 1rem;
       flex: 1;
@@ -65,7 +65,7 @@
 
     .tools-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
       gap: 1.25rem;
     }
     .tool-card {
@@ -89,7 +89,7 @@
       background: var(--primary);
       color: white;
       text-decoration: none;
-      padding: 0.65rem 1rem;
+      padding: 0.68rem 1rem;
       border-radius: 8px;
       font-weight: 600;
       font-size: 0.92rem;
@@ -114,10 +114,11 @@
 
 <header>
   <h1>Teknisi Meteo</h1>
-  <p>Alat Hitung Cuaca &amp; Kondisi Atmosfer Praktis</p>
+  <p>Alat Hitung Cuaca &amp; Validator Sandi Meteorologi Praktis</p>
   <nav>
     <a href="index.html" class="active">Beranda</a>
     <a href="cloud-base-height.html">Ketinggian Dasar Awan</a>
+    <a href="synop-validator.html">Validator SYNOP</a>
   </nav>
 </header>
 
@@ -125,7 +126,7 @@
   <div class="hero-box">
     <h2>Selamat Datang di Teknisi Meteo</h2>
     <p style="margin-bottom: 0;">
-      Platform perhitungan praktis untuk memahami kondisi atmosfer dan cuaca di sekitar kita menggunakan data pengamatan permukaan. Pilih alat kalkulasi di bawah ini untuk mulai menghitung.
+      Platform perhitungan praktis untuk memahami kondisi atmosfer dan memeriksa sandi pengamatan cuaca permukaan. Pilih alat bantu di bawah ini untuk mulai menggunakannya.
     </p>
   </div>
 
@@ -140,8 +141,16 @@
 
     <div class="tool-card">
       <div>
-        <h3>Penyesuaian Tekanan Udara (QFE, QFF, QNH)</h3>
-        <p>Alat untuk menyesuaikan pembacaan tekanan udara stasiun cuaca terhadap ketinggian wilayah dan suhu permukaan. <em>(Segera hadir)</em></p>
+        <h3>Validator &amp; Penerjemah Sandi SYNOP</h3>
+        <p>Periksa keakuratan struktur sandi cuaca SYNOP sesuai aturan WMO FM-12 dan standar BMKG, lengkap dengan penanda kesalahan otomatis dan terjemahan parameternya.</p>
+      </div>
+      <a href="synop-validator.html" class="btn">Buka Validator SYNOP</a>
+    </div>
+
+    <div class="tool-card">
+      <div>
+        <h3>Kalkulator Kenyamanan Suhu &amp; Tekanan</h3>
+        <p>Modul perhitungan Suhu Terasa (<em>Heat Index</em> &amp; <em>Wind Chill</em>) serta penyesuaian tekanan udara stasiun (QFE, QFF, QNH). <em>(Segera hadir)</em></p>
       </div>
       <span class="btn btn-disabled">Segera Hadir</span>
     </div>
