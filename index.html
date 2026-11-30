@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teknisi Meteo — Komputasi Termodinamika & Instrumen Meteorologi</title>
+  <style>
+    :root {
+      --primary: #0f4c81;
+      --secondary: #1e88e5;
+      --bg: #f4f7fa;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; display: flex; flex-direction: column; min-height: 100vh; }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: white;
+      padding: 2rem 1rem 1.5rem;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    header h1 { margin: 0; font-size: 2rem; letter-spacing: 0.5px; }
+    header p { margin: 0.4rem 0 0; opacity: 0.92; font-size: 1rem; }
+    nav { margin-top: 1.2rem; display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap; }
+    nav a {
+      color: white;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 0.4rem 0.9rem;
+      background: rgba(255,255,255,0.16);
+      border-radius: 6px;
+      transition: background 0.2s;
+    }
+    nav a:hover, nav a.active { background: rgba(255,255,255,0.32); }
+    .container { max-width: 960px; margin: 2rem auto; padding: 0 1rem; flex: 1; width: 100%; }
+    .hero-box {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 1.75rem;
+      border: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+    }
+    .hero-box h2 { margin-top: 0; color: var(--primary); }
+    .tools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 1.25rem; }
+    .tool-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 1.5rem;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .tool-card:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0,0,0,0.08); }
+    .tool-card h3 { margin: 0 0 0.5rem; color: var(--primary); font-size: 1.15rem; }
+    .tool-card p { margin: 0 0 1.25rem; color: var(--muted); font-size: 0.92rem; }
+    .btn {
+      display: inline-block;
+      text-align: center;
+      background: var(--primary);
+      color: white;
+      text-decoration: none;
+      padding: 0.65rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+    .btn:hover { background: var(--secondary); }
+    .btn-disabled { background: #cbd5e1; color: #475569; pointer-events: none; }
+    footer {
+      text-align: center;
+      padding: 1.5rem 1rem;
+      margin-top: 2rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+      border-top: 1px solid var(--border);
+      background: var(--card);
+    }
+    footer strong { color: var(--primary); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Teknisi Meteo</h1>
+  <p>Sistem Komputasi Termodinamika & Instrumen Meteorologi</p>
+  <nav>
+    <a href="index.html" class="active">Beranda</a>
+    <a href="cloud-base-height.html">Cloud Base Height</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="hero-box">
+    <h2>Platform Analisis Meteorologi Kuantitatif</h2>
+    <p style="margin-bottom: 0;">
+      Kumpulan modul komputasi parameter termodinamika atmosfer, reduksi barometrik, dan kalibrasi instrumen pengamatan cuaca. Pilih modul analisis di bawah ini untuk memulai pemrosesan data.
+    </p>
+  </div>
+
+  <div class="tools-grid">
+    <div class="tool-card">
+      <div>
+        <h3>Estimasi Termodinamika Cloud Base Height</h3>
+        <p>Pemodelan ketinggian Cloud Base Height (AGL & ASL), temperatur kondensasi, dan tekanan adiabatik menggunakan solusi analitik Romps (2017) serta aproksimasi Bolton (1980).</p>
+      </div>
+      <a href="cloud-base-height.html" class="btn">Buka Modul Analisis</a>
+    </div>
+
+    <div class="tool-card">
+      <div>
+        <h3>Reduksi Barometrik (QFE, QFF, QNH)</h3>
+        <p>Modul koreksi hipsometrik tekanan atmosfer stasiun terhadap elevasi geopotensial dan temperatur virtual permukaan. <em>(Dalam pengembangan)</em></p>
+      </div>
+      <span class="btn btn-disabled">Segera Hadir</span>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <strong>Teknisi Meteo</strong> &bull; Dibuat oleh <strong>Daenk with Someone</strong>
+</footer>
+
+</body>
+</html>
