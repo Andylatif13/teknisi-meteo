@@ -141,10 +141,7 @@
   <div class="card">
     <div class="card-header">
       <h2>Masukkan Sandi Berita SYNOP</h2>
-      <div style="display:flex; gap:0.5rem;">
-        <button type="button" class="btn-secondary" onclick="isiContoh()">Contoh Sandi</button>
-        <button type="button" class="btn-secondary" onclick="bersihkanInput()">Bersihkan</button>
-      </div>
+      <button type="button" class="btn-secondary" onclick="bersihkanInput()">Bersihkan</button>
     </div>
 
     <textarea id="synop_text" rows="4" placeholder="Tempel berita SYNOP di sini (mendukung header SMID/SIID maupun langsung AAXX ... =)"></textarea>
@@ -162,11 +159,6 @@
 </footer>
 
 <script>
-  function isiContoh() {
-    document.getElementById('synop_text').value =
-      "SMID53 WATT 280000\nAAXX 28004 97370 11566 40908 10284 20241 30082 40108 52012 70222 83100 333 20238 55086 55508 51560 70045 83818=";
-  }
-
   function bersihkanInput() {
     document.getElementById('synop_text').value = '';
     document.getElementById('hasilContainer').style.display = 'none';
@@ -205,7 +197,6 @@
 
       let html = '';
 
-      // 1. Banner Status
       if (data.is_valid && data.warnings.length === 0) {
         html += `<div class="alert-box alert-success">&#9989; Sandi Valid dan Siap Kirim (Correct and Ready for Send)</div>`;
       } else if (data.is_valid && data.warnings.length > 0) {
@@ -214,7 +205,6 @@
         html += `<div class="alert-box alert-danger">&#10060; Ditemukan ${data.errors.length} Kesalahan — Periksa Kembali Sebelum Mengirim</div>`;
       }
 
-      // 2. Daftar Kesalahan & Peringatan
       const allDiags = [...data.errors, ...data.warnings];
       if (allDiags.length > 0) {
         html += `<div class="card"><h2>Daftar Kesalahan &amp; Peringatan</h2><div style="margin-top:0.85rem;">`;
@@ -235,7 +225,6 @@
         html += `</div></div>`;
       }
 
-      // 3. Highlight Sandi Langsung
       if (data.tokens && data.tokens.length > 0 && (!data.is_valid || data.warnings.length > 0)) {
         html += `
           <div class="card">
@@ -257,7 +246,6 @@
         `;
       }
 
-      // 4. Tabel Dekode Parameter
       if (data.decoded && data.decoded.length > 0) {
         html += `
           <div class="card">
