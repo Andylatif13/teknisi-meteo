@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Estimasi Termodinamika Cloud Base Height — Teknisi Meteo</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <title>Kalkulator Ketinggian Dasar Awan — Teknisi Meteo</title>
   <style>
     :root {
       --primary: #0f4c81;
@@ -16,53 +15,112 @@
       --border: #e5e7eb;
     }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; display: flex; flex-direction: column; min-height: 100vh; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
     header {
       background: linear-gradient(135deg, var(--primary), var(--secondary));
       color: white;
-      padding: 1.75rem 1rem 1.4rem;
+      padding: clamp(1.25rem, 3vw, 1.85rem) 1rem;
       text-align: center;
       box-shadow: 0 2px 8px rgba(0,0,0,0.1);
     }
-    header h1 { margin: 0; font-size: 1.85rem; letter-spacing: 0.5px; }
-    header p { margin: 0.35rem 0 0; opacity: 0.92; font-size: 0.95rem; }
-    nav { margin-top: 1.1rem; display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap; }
+    header h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 1.95rem); letter-spacing: 0.5px; }
+    header p { margin: 0.35rem 0 0; opacity: 0.94; font-size: clamp(0.88rem, 2.5vw, 0.98rem); }
+    nav { margin-top: 1.1rem; display: flex; justify-content: center; gap: 0.65rem; flex-wrap: wrap; }
     nav a {
       color: white;
       text-decoration: none;
       font-weight: 600;
       font-size: 0.9rem;
-      padding: 0.4rem 0.9rem;
+      padding: 0.45rem 0.95rem;
       background: rgba(255,255,255,0.16);
       border-radius: 6px;
       transition: background 0.2s;
     }
     nav a:hover, nav a.active { background: rgba(255,255,255,0.32); }
-    .container { max-width: 1020px; margin: 1.5rem auto; padding: 0 1rem; flex: 1; width: 100%; }
-    .grid { display: grid; grid-template-columns: 1fr 1.45fr; gap: 1.5rem; }
-    @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+
+    .container {
+      max-width: 980px;
+      margin: 1.5rem auto;
+      padding: 0 1rem;
+      flex: 1;
+      width: 100%;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      gap: 1.5rem;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
     .card {
       background: var(--card);
       border-radius: 12px;
-      padding: 1.5rem;
+      padding: clamp(1.1rem, 3vw, 1.5rem);
       box-shadow: 0 2px 10px rgba(0,0,0,0.04);
       border: 1px solid var(--border);
     }
-    h2 { margin-top: 0; font-size: 1.15rem; color: var(--primary); border-bottom: 2px solid var(--bg); padding-bottom: 0.5rem; }
-    .form-group { margin-bottom: 0.95rem; }
-    label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 0.25rem; }
-    .hint { font-size: 0.78rem; color: var(--muted); display: block; margin-top: 0.15rem; }
+    h2 {
+      margin-top: 0;
+      font-size: clamp(1.05rem, 2.8vw, 1.2rem);
+      color: var(--primary);
+      border-bottom: 2px solid var(--bg);
+      padding-bottom: 0.55rem;
+    }
+
+    .form-group { margin-bottom: 1.05rem; }
+    label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 0.3rem; }
+    .hint { font-size: 0.78rem; color: var(--muted); display: block; margin-top: 0.25rem; }
     input {
       width: 100%;
-      padding: 0.58rem 0.75rem;
+      padding: 0.65rem 0.75rem;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
-      font-size: 0.95rem;
+      font-size: 1rem;
+      background: #fff;
     }
     input:focus { outline: none; border-color: var(--secondary); box-shadow: 0 0 0 3px rgba(30,136,229,0.15); }
-    button {
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+      background: #f1f5f9;
+      padding: 0.3rem;
+      border-radius: 8px;
+    }
+    .mode-btn {
+      margin: 0;
+      padding: 0.55rem 0.4rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .mode-btn.active {
+      background: var(--card);
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    button.primary-btn {
       width: 100%;
-      padding: 0.75rem;
+      padding: 0.8rem;
       background: var(--primary);
       color: white;
       border: none;
@@ -73,27 +131,87 @@
       transition: background 0.2s;
       margin-top: 0.4rem;
     }
-    button:hover { background: var(--secondary); }
-    button:disabled { background: #94a3b8; cursor: not-allowed; }
-    table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; font-size: 0.88rem; }
-    th, td { padding: 0.65rem 0.45rem; text-align: left; border-bottom: 1px solid var(--border); }
-    th { background: #f8fafc; color: var(--primary); font-weight: 600; }
-    .highlight { font-weight: 700; color: var(--primary); }
-    .chart-box { margin-top: 1.4rem; height: 265px; }
+    button.primary-btn:hover { background: var(--secondary); }
+    button.primary-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    .ref-note {
+      margin-top: 0.9rem;
+      padding: 0.65rem 0.8rem;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
     .info-pill {
       background: #eef6ff;
       border-left: 4px solid var(--secondary);
-      padding: 0.65rem 0.9rem;
+      padding: 0.7rem 0.9rem;
       border-radius: 6px;
-      font-size: 0.85rem;
-      margin-bottom: 1rem;
+      font-size: 0.88rem;
+      margin-bottom: 1.15rem;
     }
+
+    /* Kartu Hasil Responsif */
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+    }
+    .result-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .result-box.featured {
+      background: #f0f7ff;
+      border-color: #bfdbfe;
+    }
+    .method-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 0.5rem;
+    }
+    .height-value {
+      font-size: clamp(1.65rem, 4vw, 2.05rem);
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.2;
+      margin: 0.25rem 0 0.75rem;
+    }
+    .height-unit {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .meta-list {
+      border-top: 1px solid var(--border);
+      padding-top: 0.6rem;
+      font-size: 0.83rem;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+    }
+    .meta-label { color: var(--muted); }
+
     footer {
       text-align: center;
-      padding: 1.5rem 1rem;
+      padding: 1.25rem 1rem;
       margin-top: 2rem;
       color: var(--muted);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       border-top: 1px solid var(--border);
       background: var(--card);
     }
@@ -104,87 +222,89 @@
 
 <header>
   <h1>Teknisi Meteo</h1>
-  <p>Estimasi Termodinamika Cloud Base Height — Formulasi Analitik Romps (2017) & Bolton (1980)</p>
+  <p>Kalkulator Estimasi Ketinggian Dasar Awan</p>
   <nav>
     <a href="index.html">Beranda</a>
-    <a href="cloud-base-height.html" class="active">Cloud Base Height</a>
+    <a href="cloud-base-height.html" class="active">Ketinggian Dasar Awan</a>
   </nav>
 </header>
 
 <div class="container">
   <div class="grid">
+    <!-- Kolom Input -->
     <div class="card">
-      <h2>Parameter Observasi Permukaan</h2>
+      <h2>Data Pengamatan Cuaca</h2>
+
       <div class="form-group">
-        <label for="temp">Temperatur Udara (T) [°C]</label>
+        <label for="temp">Suhu Udara (°C)</label>
         <input type="number" id="temp" step="0.1" value="31.0" />
+        <span class="hint">Suhu udara yang terbaca di lokasi Anda</span>
       </div>
-      <div class="form-group">
-        <label for="td">Temperatur Titik Embun (Td) [°C]</label>
+
+      <label>Pilih Data Kelembapan Kedua:</label>
+      <div class="mode-switch">
+        <button type="button" id="tabTd" class="mode-btn active" onclick="pilihMode('td')">Suhu Titik Embun (Td)</button>
+        <button type="button" id="tabRh" class="mode-btn" onclick="pilihMode('rh')">Kelembapan Udara (RH)</button>
+      </div>
+
+      <div class="form-group" id="groupTd">
+        <label for="td">Suhu Titik Embun (°C)</label>
         <input type="number" id="td" step="0.1" value="26.1" />
+        <span class="hint">Suhu saat uap air mulai mengembun (tidak melebihi suhu udara)</span>
       </div>
-      <div class="form-group">
-        <label for="zSensor">Elevasi Sensor Psikrometrik [m ASL]</label>
-        <input type="number" id="zSensor" step="0.1" value="3.0" />
-        <span class="hint">Ketinggian awal parsel udara adiabatik (z0)</span>
+
+      <div class="form-group" id="groupRh" style="display: none;">
+        <label for="rh">Kelembapan Udara Relatif (%)</label>
+        <input type="number" id="rh" step="1" min="1" max="100" value="75" />
+        <span class="hint">Persentase kelembapan udara di lokasi Anda (1% – 100%)</span>
       </div>
-      <div class="form-group">
-        <label for="qfe">Tekanan Barometrik Stasiun / QFE [hPa]</label>
-        <input type="number" id="qfe" step="0.1" value="1006.7" />
+
+      <button id="btnHitung" class="primary-btn" onclick="analisisCloudBase()">Hitung Ketinggian Awan</button>
+
+      <div class="ref-note">
+        <strong>Referensi Ilmiah:</strong> Romps, D. M. (2017), <em>Journal of the Atmospheric Sciences</em> &amp; Bolton (1980)
       </div>
-      <div class="form-group">
-        <label for="zBaro">Elevasi Sensor Barometer [m ASL]</label>
-        <input type="number" id="zBaro" step="0.1" value="23.0" />
-        <span class="hint">Direduksi secara hipsometrik ke elevasi sensor T/Td</span>
-      </div>
-      <button id="btnHitung" onclick="analisisCloudBase()">Jalankan Komputasi</button>
     </div>
 
+    <!-- Kolom Hasil Angka -->
     <div class="card">
-      <h2>Keluaran Parameter Cloud Base Height</h2>
-      <div class="info-pill" id="summaryInfo">Menghubungi server komputasi...</div>
+      <h2>Perkiraan Ketinggian Dasar Awan</h2>
+      <div class="info-pill" id="summaryInfo">Sedang menghitung data cuaca...</div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Variabel Keluaran</th>
-            <th>Romps (Dry-Air)</th>
-            <th>Romps (Moist-Air)</th>
-            <th>Bolton (1980)</th>
-          </tr>
-        </thead>
-        <tbody id="resultTable"></tbody>
-      </table>
-
-      <div class="chart-box">
-        <canvas id="cloudBaseChart"></canvas>
-      </div>
+      <div class="results-grid" id="resultCards"></div>
     </div>
   </div>
 </div>
 
 <footer>
-  <strong>Teknisi Meteo</strong> &bull; Dibuat oleh <strong>Daenk with Someone</strong><br />
-  <small>Referensi Ilmiah: Romps, D. M. (2017), <em>Journal of the Atmospheric Sciences</em> & Bolton (1980)</small>
+  <strong>Teknisi Meteo</strong> &bull; Dibuat oleh <strong>Daenk with Someone</strong>
 </footer>
 
 <script>
-  let chartInstance = null;
+  let currentMode = 'td';
+
+  function pilihMode(mode) {
+    currentMode = mode;
+    document.getElementById('tabTd').classList.toggle('active', mode === 'td');
+    document.getElementById('tabRh').classList.toggle('active', mode === 'rh');
+    document.getElementById('groupTd').style.display = mode === 'td' ? 'block' : 'none';
+    document.getElementById('groupRh').style.display = mode === 'rh' ? 'block' : 'none';
+  }
 
   async function analisisCloudBase() {
     const btn = document.getElementById('btnHitung');
     const summaryInfo = document.getElementById('summaryInfo');
+    const resultCards = document.getElementById('resultCards');
 
     const payload = {
+      mode: currentMode,
       temp: document.getElementById('temp').value,
       td: document.getElementById('td').value,
-      zSensor: document.getElementById('zSensor').value,
-      qfe: document.getElementById('qfe').value,
-      zBaro: document.getElementById('zBaro').value
+      rh: document.getElementById('rh').value
     };
 
     btn.disabled = true;
-    btn.textContent = "Memproses di Server...";
+    btn.textContent = "Sedang Menghitung...";
 
     try {
       const response = await fetch('/api/cloud-base', {
@@ -196,66 +316,56 @@
       const data = await response.json();
 
       if (!response.ok) {
-        alert(data.error || "Gagal memproses data.");
-        summaryInfo.innerHTML = `<span style="color:#dc2626;">Error: ${data.error}</span>`;
+        alert(data.error || "Terjadi kesalahan pada data yang dimasukkan.");
+        summaryInfo.innerHTML = `<span style="color:#dc2626;">Perhatian: ${data.error}</span>`;
         return;
       }
 
       summaryInfo.innerHTML =
-        `Kelembapan Relatif (RH): <strong>${data.rh_percent}%</strong> &bull; ` +
-        `Tekanan Parsel Awal (p0 pada ${data.zSensor} m): <strong>${data.p0_hpa} hPa</strong>`;
+        `Kelembapan Udara (RH): <strong>${data.rh_percent}%</strong> &bull; ` +
+        `Suhu Titik Embun (Td): <strong>${data.td_celsius} °C</strong>`;
 
-      document.getElementById('resultTable').innerHTML = `
-        <tr>
-          <td>Temperatur Cloud Base</td>
-          <td>${data.romps_dry.T_cb} °C</td>
-          <td>${data.romps_moist.T_cb} °C</td>
-          <td>${data.bolton.T_cb} °C</td>
-        </tr>
-        <tr>
-          <td>Cloud Base Height (AGL)</td>
-          <td class="highlight">${data.romps_dry.z_AGL} m</td>
-          <td class="highlight">${data.romps_moist.z_AGL} m</td>
-          <td class="highlight">${data.bolton.z_AGL} m</td>
-        </tr>
-        <tr>
-          <td>Cloud Base Height (ASL)</td>
-          <td class="highlight">${data.romps_dry.z_ASL} m</td>
-          <td class="highlight">${data.romps_moist.z_ASL} m</td>
-          <td class="highlight">${data.bolton.z_ASL} m</td>
-        </tr>
-        <tr>
-          <td>Tekanan Cloud Base</td>
-          <td>${data.romps_dry.p_cb} hPa</td>
-          <td>${data.romps_moist.p_cb} hPa</td>
-          <td>${data.bolton.p_cb} hPa</td>
-        </tr>
+      resultCards.innerHTML = `
+        <div class="result-box featured">
+          <div>
+            <div class="method-title">Metode Romps (2017)</div>
+            <div class="height-value">${data.romps_moist.z_AGL} <span class="height-unit">meter</span></div>
+          </div>
+          <div class="meta-list">
+            <div class="meta-row">
+              <span class="meta-label">Suhu Dasar Awan</span>
+              <strong>${data.romps_moist.T_cb} °C</strong>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">Tekanan Dasar Awan</span>
+              <strong>${data.romps_moist.p_cb} hPa</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-box">
+          <div>
+            <div class="method-title">Metode Bolton (1980)</div>
+            <div class="height-value">${data.bolton.z_AGL} <span class="height-unit">meter</span></div>
+          </div>
+          <div class="meta-list">
+            <div class="meta-row">
+              <span class="meta-label">Suhu Dasar Awan</span>
+              <strong>${data.bolton.T_cb} °C</strong>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">Tekanan Dasar Awan</span>
+              <strong>${data.bolton.p_cb} hPa</strong>
+            </div>
+          </div>
+        </div>
       `;
 
-      const ctx = document.getElementById('cloudBaseChart').getContext('2d');
-      if (chartInstance) chartInstance.destroy();
-      chartInstance = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: ['Above Ground Level (AGL)', 'Above Sea Level (ASL)'],
-          datasets: [
-            { label: 'Romps (Dry-Air)', data: [data.romps_dry.z_AGL, data.romps_dry.z_ASL], backgroundColor: '#0f4c81' },
-            { label: 'Romps (Moist-Air)', data: [data.romps_moist.z_AGL, data.romps_moist.z_ASL], backgroundColor: '#1e88e5' },
-            { label: 'Bolton (1980)', data: [data.bolton.z_AGL, data.bolton.z_ASL], backgroundColor: '#64b5f6' }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: { y: { beginAtZero: true, title: { display: true, text: 'Cloud Base Height (m)' } } }
-        }
-      });
-
     } catch (err) {
-      summaryInfo.innerHTML = `<span style="color:#dc2626;">Gagal terhubung ke backend (/api/cloud-base). Pastikan dijalankan melalui Wrangler atau Cloudflare Pages.</span>`;
+      summaryInfo.innerHTML = `<span style="color:#dc2626;">Gagal terhubung ke server perhitungan. Pastikan website dijalankan melalui Wrangler atau Cloudflare Pages.</span>`;
     } finally {
       btn.disabled = false;
-      btn.textContent = "Jalankan Komputasi";
+      btn.textContent = "Hitung Ketinggian Awan";
     }
   }
 
