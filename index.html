@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Teknisi Meteo — Komputasi Termodinamika & Instrumen Meteorologi</title>
+  <title>Teknisi Meteo — Kalkulator Cuaca & Atmosfer</title>
   <style>
     :root {
       --primary: #0f4c81;
@@ -24,7 +24,7 @@
       box-shadow: 0 2px 8px rgba(0,0,0,0.1);
     }
     header h1 { margin: 0; font-size: 2rem; letter-spacing: 0.5px; }
-    header p { margin: 0.4rem 0 0; opacity: 0.92; font-size: 1rem; }
+    header p { margin: 0.4rem 0 0; opacity: 0.94; font-size: 1rem; }
     nav { margin-top: 1.2rem; display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap; }
     nav a {
       color: white;
@@ -61,7 +61,7 @@
     }
     .tool-card:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0,0,0,0.08); }
     .tool-card h3 { margin: 0 0 0.5rem; color: var(--primary); font-size: 1.15rem; }
-    .tool-card p { margin: 0 0 1.25rem; color: var(--muted); font-size: 0.92rem; }
+    .tool-card p { margin: 0 0 1.25rem; color: var(--muted); font-size: 0.94rem; }
     .btn {
       display: inline-block;
       text-align: center;
@@ -72,6 +72,7 @@
       border-radius: 8px;
       font-weight: 600;
       font-size: 0.92rem;
+      transition: background 0.2s;
     }
     .btn:hover { background: var(--secondary); }
     .btn-disabled { background: #cbd5e1; color: #475569; pointer-events: none; }
@@ -91,34 +92,34 @@
 
 <header>
   <h1>Teknisi Meteo</h1>
-  <p>Sistem Komputasi Termodinamika & Instrumen Meteorologi</p>
+  <p>Alat Hitung Cuaca & Kondisi Atmosfer Praktis</p>
   <nav>
     <a href="index.html" class="active">Beranda</a>
-    <a href="cloud-base-height.html">Cloud Base Height</a>
+    <a href="cloud-base-height.html">Ketinggian Dasar Awan</a>
   </nav>
 </header>
 
 <div class="container">
   <div class="hero-box">
-    <h2>Platform Analisis Meteorologi Kuantitatif</h2>
+    <h2>Selamat Datang di Teknisi Meteo</h2>
     <p style="margin-bottom: 0;">
-      Kumpulan modul komputasi parameter termodinamika atmosfer, reduksi barometrik, dan kalibrasi instrumen pengamatan cuaca. Pilih modul analisis di bawah ini untuk memulai pemrosesan data.
+      Platform perhitungan praktis untuk memahami kondisi atmosfer dan cuaca di sekitar kita menggunakan data pengamatan permukaan. Pilih alat kalkulasi di bawah ini untuk mulai menghitung.
     </p>
   </div>
 
   <div class="tools-grid">
     <div class="tool-card">
       <div>
-        <h3>Estimasi Termodinamika Cloud Base Height</h3>
-        <p>Pemodelan ketinggian Cloud Base Height (AGL & ASL), temperatur kondensasi, dan tekanan adiabatik menggunakan solusi analitik Romps (2017) serta aproksimasi Bolton (1980).</p>
+        <h3>Kalkulator Ketinggian Dasar Awan</h3>
+        <p>Hitung perkiraan ketinggian awan mulai terbentuk dari permukaan tanah maupun dari permukaan laut berdasarkan data suhu udara, titik embun, dan tekanan udara setempat.</p>
       </div>
-      <a href="cloud-base-height.html" class="btn">Buka Modul Analisis</a>
+      <a href="cloud-base-height.html" class="btn">Buka Kalkulator</a>
     </div>
 
     <div class="tool-card">
       <div>
-        <h3>Reduksi Barometrik (QFE, QFF, QNH)</h3>
-        <p>Modul koreksi hipsometrik tekanan atmosfer stasiun terhadap elevasi geopotensial dan temperatur virtual permukaan. <em>(Dalam pengembangan)</em></p>
+        <h3>Penyesuaian Tekanan Udara (QFE, QFF, QNH)</h3>
+        <p>Alat untuk menyesuaikan pembacaan tekanan udara stasiun cuaca terhadap ketinggian wilayah dan suhu permukaan. <em>(Segera hadir)</em></p>
       </div>
       <span class="btn btn-disabled">Segera Hadir</span>
     </div>
