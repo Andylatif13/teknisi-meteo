@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalkulator Kenyamanan Suhu &amp; Tekanan — Teknisi Meteo</title>
+  <style>
+    :root {
+      --primary: #0f4c81;
+      --secondary: #1e88e5;
+      --bg: #f4f7fa;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; display: flex; flex-direction: column; min-height: 100vh; }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: white;
+      padding: clamp(1.25rem, 3vw, 1.85rem) 1rem;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    header h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 1.95rem); letter-spacing: 0.5px; }
+    header p { margin: 0.35rem 0 0; opacity: 0.94; font-size: clamp(0.88rem, 2.5vw, 0.98rem); }
+    nav { margin-top: 1.1rem; display: flex; justify-content: center; gap: 0.65rem; flex-wrap: wrap; }
+    nav a {
+      color: white;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 0.45rem 0.95rem;
+      background: rgba(255,255,255,0.16);
+      border-radius: 6px;
+      transition: background 0.2s;
+    }
+    nav a:hover, nav a.active { background: rgba(255,255,255,0.32); }
+
+    .container { max-width: 980px; margin: 1.5rem auto; padding: 0 1rem; flex: 1; width: 100%; }
+
+    /* Tab Navigasi Modul */
+    .module-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      background: var(--card);
+      padding: 0.45rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 1.35rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    @media (max-width: 640px) {
+      .module-tabs { grid-template-columns: 1fr; }
+    }
+    .tab-btn {
+      padding: 0.7rem 0.85rem;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+    .tab-btn:hover { background: #f1f5f9; color: var(--primary); }
+    .tab-btn.active { background: var(--primary); color: white; }
+
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.5rem; align-items: start; }
+    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: clamp(1.1rem, 3vw, 1.5rem);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+      border: 1px solid var(--border);
+    }
+    h2 { margin-top: 0; font-size: clamp(1.05rem, 2.8vw, 1.2rem); color: var(--primary); border-bottom: 2px solid var(--bg); padding-bottom: 0.55rem; }
+
+    .form-group { margin-bottom: 1rem; }
+    label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 0.3rem; }
+    .hint { font-size: 0.78rem; color: var(--muted); display: block; margin-top: 0.25rem; }
+    input, select {
+      width: 100%;
+      padding: 0.62rem 0.75rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 1rem;
+      background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--secondary); box-shadow: 0 0 0 3px rgba(30,136,229,0.15); }
+
+    .row-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 0.6rem; }
+
+    button.primary-btn {
+      width: 100%;
+      padding: 0.8rem;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 0.3rem;
+    }
+    button.primary-btn:hover { background: var(--secondary); }
+    button.primary-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    /* Result Styling */
+    .big-stat {
+      background: #f0f7ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 1.2rem;
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+    .big-stat-label { font-size: 0.82rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .big-stat-val { font-size: clamp(2rem, 5vw, 2.5rem); font-weight: 800; color: var(--primary); margin: 0.2rem 0; }
+
+    .status-banner {
+      padding: 0.85rem 1rem;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 0.85rem;
+    }
+    .st-safe    { background: #dcfce7; color: #166534; border-left: 4px solid #16a34a; }
+    .st-caution { background: #fef9c3; color: #854d0e; border-left: 4px solid #eab308; }
+    .st-warning { background: #ffedd5; color: #9a3412; border-left: 4px solid #f97316; }
+    .st-danger  { background: #fee2e2; color: #991b1b; border-left: 4px solid #dc2626; }
+    .st-extreme { background: #fae8ff; color: #86198f; border-left: 4px solid #c026d3; }
+
+    .advice-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      font-size: 0.88rem;
+      color: var(--text);
+    }
+
+    .p-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.85rem;
+      margin-bottom: 1rem;
+    }
+    .p-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.95rem;
+    }
+    .p-card.highlight { background: #f0f7ff; border-color: #bfdbfe; }
+    .p-title { font-size: 0.82rem; font-weight: 700; color: var(--primary); }
+    .p-val { font-size: 1.55rem; font-weight: 800; color: var(--primary); margin: 0.25rem 0; }
+    .p-sub { font-size: 0.78rem; color: var(--muted); }
+    .code-tag {
+      display: inline-block;
+      margin-top: 0.45rem;
+      padding: 0.2rem 0.5rem;
+      background: #e2e8f0;
+      color: #0f172a;
+      font-family: 'Consolas', monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border-radius: 4px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.25rem 1rem;
+      margin-top: 2rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+      border-top: 1px solid var(--border);
+      background: var(--card);
+    }
+    footer strong { color: var(--primary); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Teknisi Meteo</h1>
+  <p>Kalkulator Kenyamanan Suhu &amp; Penyesuaian Tekanan Udara</p>
+  <nav>
+    <a href="index.html">Beranda</a>
+    <a href="cloud-base-height.html">Ketinggian Dasar Awan</a>
+    <a href="synop-validator.html">Validator SYNOP</a>
+    <a href="suhu-tekanan.html" class="active">Suhu &amp; Tekanan</a>
+  </nav>
+</header>
+
+<div class="container">
+  <!-- Pilihan Tab -->
+  <div class="module-tabs">
+    <button type="button" id="btnTabHI" class="tab-btn active" onclick="bukaTab('hi')">Suhu Terasa Panas (Heat Index)</button>
+    <button type="button" id="btnTabWC" class="tab-btn" onclick="bukaTab('wc')">Suhu Dingin Angin (Wind Chill)</button>
+    <button type="button" id="btnTabPR" class="tab-btn" onclick="bukaTab('pr')">Tekanan Udara (QFE, QFF, QNH)</button>
+  </div>
+
+  <!-- TAB 1: HEAT INDEX -->
+  <div id="secHI" class="grid">
+    <div class="card">
+      <h2>Data Suhu &amp; Kelembapan</h2>
+      <div class="form-group">
+        <label for="hi_temp">Suhu Udara (°C)</label>
+        <input type="number" id="hi_temp" step="0.1" value="32.5" />
+        <span class="hint">Suhu udara yang terbaca di tempat teduh</span>
+      </div>
+      <div class="form-group">
+        <label for="hi_rh">Kelembapan Udara Relatif (%)</label>
+        <input type="number" id="hi_rh" step="1" min="1" max="100" value="78" />
+        <span class="hint">Persentase kelembapan udara (1% – 100%)</span>
+      </div>
+      <button id="btnCalcHI" class="primary-btn" onclick="hitungHI()">Hitung Suhu Terasa (Heat Index)</button>
+    </div>
+
+    <div class="card">
+      <h2>Hasil Analisis Heat Index</h2>
+      <div id="resHI">Sedang menghitung...</div>
+    </div>
+  </div>
+
+  <!-- TAB 2: WIND CHILL -->
+  <div id="secWC" class="grid" style="display: none;">
+    <div class="card">
+      <h2>Data Suhu &amp; Kecepatan Angin</h2>
+      <div class="form-group">
+        <label for="wc_temp">Suhu Udara (°C)</label>
+        <input type="number" id="wc_temp" step="0.1" value="8.0" />
+        <span class="hint">Suhu udara di lokasi (misalnya puncak gunung / dataran tinggi)</span>
+      </div>
+      <div class="form-group">
+        <label for="wc_wind">Kecepatan Angin</label>
+        <div class="row-2">
+          <input type="number" id="wc_wind" step="0.1" min="0" value="25" />
+          <select id="wc_unit">
+            <option value="kmh" selected>km/jam</option>
+            <option value="knot">knot</option>
+            <option value="ms">m/detik</option>
+          </select>
+        </div>
+        <span class="hint">Kecepatan angin rata-rata permukaan</span>
+      </div>
+      <button id="btnCalcWC" class="primary-btn" onclick="hitungWC()">Hitung Suhu Dingin Angin</button>
+    </div>
+
+    <div class="card">
+      <h2>Hasil Analisis Wind Chill</h2>
+      <div id="resWC">Sedang menghitung...</div>
+    </div>
+  </div>
+
+  <!-- TAB 3: REDUKSI TEKANAN (QFE, QFF, QNH) -->
+  <div id="secPR" class="grid" style="display: none;">
+    <div class="card">
+      <h2>Data Barometer &amp; Stasiun</h2>
+      <div class="form-group">
+        <label for="pr_type">Jenis Tekanan yang Diketahui</label>
+        <select id="pr_type">
+          <option value="qfe" selected>QFE (Tekanan Aktual Stasiun)</option>
+          <option value="qnh">QNH (Tekanan Altimeter Penerbangan)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="pr_val">Nilai Tekanan Udara (hPa / mb)</label>
+        <input type="number" id="pr_val" step="0.1" value="889.7" />
+        <span class="hint">Contoh: 889.7 hPa (Ruteng) atau 1008.2 hPa (Kupang)</span>
+      </div>
+      <div class="form-group">
+        <label for="pr_elev">Elevasi Lokasi / Stasiun (meter dpl)</label>
+        <input type="number" id="pr_elev" step="0.1" value="1150" />
+        <span class="hint">Ketinggian barometer di atas permukaan laut rata-rata</span>
+      </div>
+      <div class="form-group">
+        <label for="pr_temp">Suhu Udara Permukaan (°C)</label>
+        <input type="number" id="pr_temp" step="0.1" value="21.8" />
+        <span class="hint">Digunakan untuk reduksi tekanan QFF standar WMO</span>
+      </div>
+      <div class="form-group">
+        <label for="pr_rh">Kelembapan Udara (%) — Opsional</label>
+        <input type="number" id="pr_rh" step="1" min="1" max="100" value="85" />
+      </div>
+      <button id="btnCalcPR" class="primary-btn" onclick="hitungPR()">Konversi QFE, QFF &amp; QNH</button>
+    </div>
+
+    <div class="card">
+      <h2>Hasil Penyesuaian Tekanan Udara</h2>
+      <div id="resPR">Sedang menghitung...</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <strong>Teknisi Meteo</strong> &bull; Dibuat oleh <strong>Daenk with Someone</strong>
+</footer>
+
+<script>
+  function bukaTab(tab) {
+    document.getElementById('btnTabHI').classList.toggle('active', tab === 'hi');
+    document.getElementById('btnTabWC').classList.toggle('active', tab === 'wc');
+    document.getElementById('btnTabPR').classList.toggle('active', tab === 'pr');
+
+    document.getElementById('secHI').style.display = tab === 'hi' ? 'grid' : 'none';
+    document.getElementById('secWC').style.display = tab === 'wc' ? 'grid' : 'none';
+    document.getElementById('secPR').style.display = tab === 'pr' ? 'grid' : 'none';
+  }
+
+  async function hitungHI() {
+    const btn = document.getElementById('btnCalcHI');
+    const box = document.getElementById('resHI');
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/suhu-tekanan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'heat_index',
+          temp: document.getElementById('hi_temp').value,
+          rh: document.getElementById('hi_rh').value
+        })
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        box.innerHTML = `<div class="status-banner st-danger">${d.error}</div>`;
+        return;
+      }
+      box.innerHTML = `
+        <div class="big-stat">
+          <div class="big-stat-label">Suhu Terasa di Tubuh (Heat Index)</div>
+          <div class="big-stat-val">${d.hi_c} °C</div>
+          <div style="font-size:0.84rem; color:#475569;">Suhu Aktual: ${d.temp_c} °C &bull; Kelembapan: ${d.rh}%</div>
+        </div>
+        <div class="status-banner st-${d.badgeColor}">${d.category}</div>
+        <div class="advice-box"><strong>Saran Keselamatan:</strong> ${d.advice}</div>
+      `;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function hitungWC() {
+    const btn = document.getElementById('btnCalcWC');
+    const box = document.getElementById('resWC');
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/suhu-tekanan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'wind_chill',
+          temp: document.getElementById('wc_temp').value,
+          wind: document.getElementById('wc_wind').value,
+          wind_unit: document.getElementById('wc_unit').value
+        })
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        box.innerHTML = `<div class="status-banner st-danger">${d.error}</div>`;
+        return;
+      }
+      box.innerHTML = `
+        <div class="big-stat">
+          <div class="big-stat-label">Suhu Terasa dengan Angin (Wind Chill)</div>
+          <div class="big-stat-val">${d.wc_c} °C</div>
+          <div style="font-size:0.84rem; color:#475569;">Suhu Aktual: ${d.temp_c} °C &bull; Angin: ${d.v_kmh} km/jam</div>
+        </div>
+        <div class="status-banner st-${d.badgeColor}">${d.category}</div>
+        <div class="advice-box">
+          <strong>Saran Keselamatan:</strong> ${d.advice}
+          <div style="margin-top:0.45rem; font-size:0.78rem; color:#64748b;">${d.noteFormula}</div>
+        </div>
+      `;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function hitungPR() {
+    const btn = document.getElementById('btnCalcPR');
+    const box = document.getElementById('resPR');
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/suhu-tekanan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'pressure',
+          p_type: document.getElementById('pr_type').value,
+          pressure: document.getElementById('pr_val').value,
+          elev: document.getElementById('pr_elev').value,
+          temp: document.getElementById('pr_temp').value,
+          rh: document.getElementById('pr_rh').value
+        })
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        box.innerHTML = `<div class="status-banner st-danger">${d.error}</div>`;
+        return;
+      }
+      box.innerHTML = `
+        <div class="p-cards">
+          <div class="p-card">
+            <div class="p-title">QFE (Tekanan Stasiun)</div>
+            <div class="p-val">${d.qfe} <span style="font-size:0.9rem;">hPa</span></div>
+            <div class="p-sub">Tekanan aktual pada elevasi ${d.elev} m</div>
+            <span class="code-tag">SYNOP: ${d.synop_3}</span>
+          </div>
+          <div class="p-card highlight">
+            <div class="p-title">QFF (Permukaan Laut WMO)</div>
+            <div class="p-val">${d.qff} <span style="font-size:0.9rem;">hPa</span></div>
+            <div class="p-sub">Reduksi suhu aktual (${d.temp} °C)</div>
+            <span class="code-tag">SYNOP: ${d.synop_4}</span>
+          </div>
+          <div class="p-card">
+            <div class="p-title">QNH (Altimeter ICAO)</div>
+            <div class="p-val">${d.qnh} <span style="font-size:0.9rem;">hPa</span></div>
+            <div class="p-sub">Atmosfer standar ICAO</div>
+            <span class="code-tag">METAR: ${d.metar_q}</span>
+          </div>
+        </div>
+        <div class="advice-box">
+          <strong>Catatan Standar Operasional:</strong> Sandi QNH pada berita penerbangan METAR/SPECI dibulatkan ke bawah ke bilangan bulat terdekat (<strong>${d.metar_q}</strong>) sesuai ICAO Annex 3, sedangkan QFE dan QFF pada berita SYNOP disandikan dalam persepuluhan hPa (<strong>${d.synop_3}</strong> dan <strong>${d.synop_4}</strong>).
+        </div>
+      `;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  window.onload = () => {
+    hitungHI();
+    hitungWC();
+    hitungPR();
+  };
+</script>
+
+</body>
+</html>

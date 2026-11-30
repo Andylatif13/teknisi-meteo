@@ -124,7 +124,272 @@ async function onRequestPost(context) {
 }
 __name(onRequestPost, "onRequestPost");
 
+// api/suhu-tekanan.js
+async function onRequestPost2(context) {
+  try {
+    const body = await context.request.json();
+    const calcType = body.type || "heat_index";
+    if (calcType === "heat_index") {
+      const T_C = parseFloat(body.temp);
+      const RH = parseFloat(body.rh);
+      if (isNaN(T_C) || isNaN(RH) || RH < 1 || RH > 100) {
+        return new Response(JSON.stringify({ error: "Masukkan suhu udara (\xB0C) dan kelembapan relatif (1% \u2013 100%) yang valid." }), {
+          status: 400,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+      const T_F = T_C * 9 / 5 + 32;
+      let HI_F = 0.5 * (T_F + 61 + (T_F - 68) * 1.2 + RH * 0.094);
+      if ((HI_F + T_F) / 2 >= 80) {
+        HI_F = -42.379 + 2.04901523 * T_F + 10.14333127 * RH - 0.22475541 * T_F * RH - 683783e-8 * T_F * T_F - 0.05481717 * RH * RH + 122874e-8 * T_F * T_F * RH + 85282e-8 * T_F * RH * RH - 199e-8 * T_F * T_F * RH * RH;
+        if (RH < 13 && T_F >= 80 && T_F <= 112) {
+          HI_F -= (13 - RH) / 4 * Math.sqrt((17 - Math.abs(T_F - 95)) / 17);
+        } else if (RH > 85 && T_F >= 80 && T_F <= 87) {
+          HI_F += (RH - 85) / 10 * ((87 - T_F) / 5);
+        }
+      }
+      const HI_C = (HI_F - 32) * 5 / 9;
+      let category = "Nyaman / Aman";
+      let badgeColor = "safe";
+      let advice = "Kondisi termal normal. Tetap jaga hidrasi saat beraktivitas di luar ruangan.";
+      if (HI_C >= 54) {
+        category = "Sangat Berbahaya (Extreme Danger)";
+        badgeColor = "extreme";
+        advice = "Risiko sangat tinggi serangan panas (Heatstroke) dalam waktu singkat. Hindari aktivitas luar ruangan.";
+      } else if (HI_C >= 41) {
+        category = "Bahaya (Danger)";
+        badgeColor = "danger";
+        advice = "Berpotensi menyebabkan kram panas dan kelelahan panas (Heat Exhaustion). Kurangi aktivitas fisik berat di bawah terik matahari.";
+      } else if (HI_C >= 32) {
+        category = "Hati-hati Ekstra (Extreme Caution)";
+        badgeColor = "warning";
+        advice = "Kelelahan panas mungkin terjadi jika terpapar sinar matahari dalam waktu lama. Perbanyak minum air putih.";
+      } else if (HI_C >= 27) {
+        category = "Waspada (Caution)";
+        badgeColor = "caution";
+        advice = "Rasa gerah mulai meningkat pada aktivitas berkepanjangan.";
+      }
+      return new Response(JSON.stringify({
+        hi_c: HI_C.toFixed(1),
+        temp_c: T_C.toFixed(1),
+        rh: RH.toFixed(0),
+        category,
+        badgeColor,
+        advice
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    if (calcType === "wind_chill") {
+      const T_C = parseFloat(body.temp);
+      const windVal = parseFloat(body.wind);
+      const windUnit = body.wind_unit || "kmh";
+      if (isNaN(T_C) || isNaN(windVal) || windVal < 0) {
+        return new Response(JSON.stringify({ error: "Masukkan suhu udara (\xB0C) dan kecepatan angin (\u2265 0) yang valid." }), {
+          status: 400,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+      let v_kmh = windVal;
+      if (windUnit === "knot") v_kmh = windVal * 1.852;
+      else if (windUnit === "ms") v_kmh = windVal * 3.6;
+      let WC_C = T_C;
+      let noteFormula = "";
+      if (T_C <= 10 && v_kmh > 4.8) {
+        const vPow = Math.pow(v_kmh, 0.16);
+        WC_C = 13.12 + 0.6215 * T_C - 11.37 * vPow + 0.3965 * T_C * vPow;
+        noteFormula = "Dihitung menggunakan persamaan Wind Chill standar WMO/NWS.";
+      } else {
+        noteFormula = "Efek pendinginan angin signifikan berlaku saat suhu \u2264 10\xB0C dan angin > 4.8 km/jam (2.6 knot).";
+      }
+      let category = "Dingin Normal";
+      let badgeColor = "safe";
+      let advice = "Gunakan jaket standar apabila berada di dataran tinggi atau pegunungan.";
+      if (WC_C <= -27) {
+        category = "Bahaya Radang Dingin (Frostbite < 15 Menit)";
+        badgeColor = "danger";
+        advice = "Kulit terbuka dapat mengalami frostbite dalam hitungan menit. Wajib perlengkapan cuaca ekstrem.";
+      } else if (WC_C <= -10) {
+        category = "Sangat Dingin (Risiko Hipotermia Tinggi)";
+        badgeColor = "warning";
+        advice = "Gunakan pakaian berlapis tahan angin (windbreaker), sarung tangan, dan penutup kepala.";
+      } else if (WC_C <= 5) {
+        category = "Dingin Menusuk";
+        badgeColor = "caution";
+        advice = "Waspada penurunan suhu tubuh (hipotermia) pada pendakian gunung jika pakaian basah.";
+      }
+      return new Response(JSON.stringify({
+        wc_c: WC_C.toFixed(1),
+        temp_c: T_C.toFixed(1),
+        v_kmh: v_kmh.toFixed(1),
+        category,
+        badgeColor,
+        advice,
+        noteFormula
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    if (calcType === "pressure") {
+      const pInput = parseFloat(body.pressure);
+      const pType = body.p_type || "qfe";
+      const elev = parseFloat(body.elev);
+      const T_C = parseFloat(body.temp);
+      const RH = isNaN(parseFloat(body.rh)) ? 75 : parseFloat(body.rh);
+      if (isNaN(pInput) || pInput < 400 || pInput > 1100 || isNaN(elev) || isNaN(T_C)) {
+        return new Response(JSON.stringify({ error: "Masukkan tekanan udara (400\u20131100 hPa), elevasi stasiun (m), dan suhu udara (\xB0C) yang valid." }), {
+          status: 400,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+      const g = 9.80665;
+      const Rd = 287.05;
+      const T0_ISA = 288.15;
+      const L_ISA = 65e-4;
+      const P0_ISA = 1013.25;
+      let QFE, QNH;
+      if (pType === "qfe") {
+        QFE = pInput;
+        const term = Math.pow(QFE / P0_ISA, Rd * L_ISA / g) - L_ISA * elev / T0_ISA;
+        QNH = P0_ISA * Math.pow(term, g / (Rd * L_ISA));
+      } else {
+        QNH = pInput;
+        const term = Math.pow(QNH / P0_ISA, Rd * L_ISA / g) + L_ISA * elev / T0_ISA;
+        QFE = P0_ISA * Math.pow(term, g / (Rd * L_ISA));
+      }
+      const T_K = T_C + 273.15;
+      const es = 6.112 * Math.exp(17.67 * T_C / (T_C + 243.5));
+      const e = Math.min(100, Math.max(0, RH)) / 100 * es;
+      const Tv_station = T_K * (1 + 0.378 * (e / QFE));
+      const Tv_mean = Tv_station + 0.5 * L_ISA * elev;
+      const QFF = QFE * Math.exp(g * elev / (Rd * Tv_mean));
+      const formatSynopP = /* @__PURE__ */ __name((prefix, val) => {
+        const tenths = Math.round(val * 10) % 1e4;
+        return prefix + String(tenths).padStart(4, "0");
+      }, "formatSynopP");
+      return new Response(JSON.stringify({
+        qfe: QFE.toFixed(1),
+        qnh: QNH.toFixed(1),
+        qnh_floor: Math.floor(QNH),
+        // QNH METAR/SPECI selalu dibulatkan ke bawah (ICAO Annex 3)
+        qff: QFF.toFixed(1),
+        synop_3: formatSynopP("3", QFE),
+        synop_4: formatSynopP("4", QFF),
+        metar_q: "Q" + String(Math.floor(QNH)).padStart(4, "0"),
+        elev: elev.toFixed(1),
+        temp: T_C.toFixed(1)
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
+    return new Response(JSON.stringify({ error: "Tipe kalkulasi tidak dikenali." }), {
+      status: 400,
+      headers: { "Content-Type": "application/json" }
+    });
+  } catch (err) {
+    return new Response(JSON.stringify({ error: "Terjadi kesalahan saat memproses perhitungan di server." }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" }
+    });
+  }
+}
+__name(onRequestPost2, "onRequestPost");
+
 // api/synop.js
+var WMO_STATIONS_ID = {
+  // --- SUMATERA (960xx - 962xx) ---
+  "96001": { name: "Stamet Sabang (Maimun Saleh)", city: "Sabang, Aceh" },
+  "96009": { name: "Stamet Lhokseumawe (Malikussaleh)", city: "Aceh Utara, Aceh" },
+  "96011": { name: "Stamet Sultan Iskandar Muda", city: "Banda Aceh, Aceh" },
+  "96015": { name: "Stamet Meulaboh (Cut Nyak Dhien)", city: "Nagan Raya, Aceh" },
+  "96035": { name: "Stamet Kualanamu", city: "Deli Serdang, Sumatera Utara" },
+  "96043": { name: "Stamet Sibolga (Ferdinand Lumban Tobing)", city: "Tapanuli Tengah, Sumatera Utara" },
+  "96071": { name: "Stamet Gunung Sitoli (Binaka)", city: "Gunungsitoli, Sumatera Utara" },
+  "96091": { name: "Stamet Kijang (Raja Haji Fisabilillah)", city: "Tanjungpinang, Kepulauan Riau" },
+  "96109": { name: "Stamet Sultan Syarif Kasim II", city: "Pekanbaru, Riau" },
+  "96145": { name: "Stamet Tarempa", city: "Kepulauan Anambas, Kepulauan Riau" },
+  "96147": { name: "Stamet Ranai", city: "Natuna, Kepulauan Riau" },
+  "96163": { name: "Stamet Minangkabau", city: "Padang Pariaman, Sumatera Barat" },
+  "96171": { name: "Stamet Rengat (Japura)", city: "Indragiri Hulu, Riau" },
+  "96179": { name: "Stamet Singkep (Dabo)", city: "Lingga, Kepulauan Riau" },
+  "96195": { name: "Stamet Sultan Thaha", city: "Jambi, Jambi" },
+  "96207": { name: "Stamet Kerinci (Depati Parbo)", city: "Kerinci, Jambi" },
+  "96221": { name: "Stamet Sultan Mahmud Badaruddin II", city: "Palembang, Sumatera Selatan" },
+  "96237": { name: "Stamet Pangkalpinang (Depati Amir)", city: "Pangkalpinang, Bangka Belitung" },
+  "96249": { name: "Stamet Tanjungpandan (H.A.S. Hanandjoeddin)", city: "Belitung, Bangka Belitung" },
+  "96253": { name: "Stamet Fatmawati Soekarno", city: "Bengkulu, Bengkulu" },
+  "96295": { name: "Stamet Radin Inten II", city: "Lampung Selatan, Lampung" },
+  // --- KALIMANTAN (965xx - 966xx) ---
+  "96509": { name: "Stamet Juwata", city: "Tarakan, Kalimantan Utara" },
+  "96525": { name: "Stamet Tanjung Harapan", city: "Bulungan, Kalimantan Utara" },
+  "96529": { name: "Stamet Kalimarau", city: "Berau, Kalimantan Timur" },
+  "96581": { name: "Stamet Supadio", city: "Kubu Raya, Kalimantan Barat" },
+  "96607": { name: "Stamet APT Pranoto / Temindung", city: "Samarinda, Kalimantan Timur" },
+  "96615": { name: "Stamet Rahadi Oesman", city: "Ketapang, Kalimantan Barat" },
+  "96633": { name: "Stamet Sultan Aji Muhammad Sulaiman", city: "Balikpapan, Kalimantan Timur" },
+  "96645": { name: "Stamet Iskandar", city: "Kotawaringin Barat, Kalimantan Tengah" },
+  "96651": { name: "Stamet H. Asan", city: "Kotawaringin Timur, Kalimantan Tengah" },
+  "96655": { name: "Stamet Tjilik Riwut", city: "Palangka Raya, Kalimantan Tengah" },
+  "96685": { name: "Stamet Syamsudin Noor", city: "Banjarbaru, Kalimantan Selatan" },
+  "96695": { name: "Stamet Gusti Sjamsir Alam", city: "Kotabaru, Kalimantan Selatan" },
+  // --- JAWA (967xx - 969xx) ---
+  "96739": { name: "Stamet Budiarto", city: "Tangerang, Banten" },
+  "96741": { name: "Stamar Tanjung Priok", city: "Jakarta Utara, DKI Jakarta" },
+  "96745": { name: "Stamet Kemayoran (Pusat BMKG)", city: "Jakarta Pusat, DKI Jakarta" },
+  "96749": { name: "Stamet Soekarno-Hatta", city: "Tangerang, Banten" },
+  "96751": { name: "Stamet Citeko", city: "Bogor, Jawa Barat" },
+  "96781": { name: "Stamet / Geofisika Bandung", city: "Bandung, Jawa Barat" },
+  "96791": { name: "Stamet Jatiwangi", city: "Majalengka, Jawa Barat" },
+  "96797": { name: "Stamet Tegal", city: "Tegal, Jawa Tengah" },
+  "96805": { name: "Stamet Tunggul Wulung", city: "Cilacap, Jawa Tengah" },
+  "96837": { name: "Stamet Ahmad Yani", city: "Semarang, Jawa Tengah" },
+  "96839": { name: "Stamar Tanjung Emas", city: "Semarang, Jawa Tengah" },
+  "96853": { name: "Staklim Yogyakarta / Adisutjipto", city: "Sleman, DI Yogyakarta" },
+  "96933": { name: "Stamar Perak I", city: "Surabaya, Jawa Timur" },
+  "96935": { name: "Stamet Juanda", city: "Sidoarjo, Jawa Timur" },
+  "96947": { name: "Staklim Karangploso", city: "Malang, Jawa Timur" },
+  "96973": { name: "Stamet Kalianget", city: "Sumenep, Jawa Timur" },
+  "96987": { name: "Stamet Banyuwangi", city: "Banyuwangi, Jawa Timur" },
+  // --- SULAWESI (970xx - 971xx) ---
+  "97014": { name: "Stamet Sam Ratulangi", city: "Manado, Sulawesi Utara" },
+  "97028": { name: "Stamet Naha", city: "Kepulauan Sangihe, Sulawesi Utara" },
+  "97048": { name: "Stamet Djalaluddin", city: "Gorontalo, Gorontalo" },
+  "97072": { name: "Stamet Mutiara SIS Al-Jufrie", city: "Palu, Sulawesi Tengah" },
+  "97086": { name: "Stamet Bubung", city: "Banggai, Sulawesi Tengah" },
+  "97096": { name: "Stamet Kasiguncu", city: "Poso, Sulawesi Tengah" },
+  "97120": { name: "Stamet Tampa Padang", city: "Mamuju, Sulawesi Barat" },
+  "97146": { name: "Stamet Haluoleo", city: "Konawe Selatan, Sulawesi Tenggara" },
+  "97180": { name: "Stamet Sultan Hasanuddin", city: "Maros, Sulawesi Selatan" },
+  "97182": { name: "Stamar Paotere", city: "Makassar, Sulawesi Selatan" },
+  "97192": { name: "Stamet Betoambari", city: "Baubau, Sulawesi Tenggara" },
+  // --- BALI & NUSA TENGGARA (972xx - 973xx) ---
+  "97230": { name: "Stamet I Gusti Ngurah Rai", city: "Badung, Bali" },
+  "97240": { name: "Stamet Zainuddin Abdul Madjid", city: "Lombok Tengah, NTB" },
+  "97260": { name: "Stamet Sultan Muhammad Kaharuddin", city: "Sumbawa, NTB" },
+  "97270": { name: "Stamet Sultan Muhammad Salahuddin", city: "Bima, NTB" },
+  "97282": { name: "Stamet Komodo", city: "Manggarai Barat, NTT" },
+  "97284": { name: "Stamet Frans Sales Lega", city: "Manggarai (Ruteng), NTT" },
+  "97300": { name: "Stamet Fransiskus Xaverius Seda", city: "Sikka (Maumere), NTT" },
+  "97310": { name: "Stamet Gewayantana", city: "Flores Timur (Larantuka), NTT" },
+  "97320": { name: "Stamet Mali", city: "Alor, NTT" },
+  "97340": { name: "Stamet Umbu Mehang Kunda", city: "Sumba Timur (Waingapu), NTT" },
+  "97370": { name: "Stamar Tenau", city: "Kupang, NTT" },
+  "97372": { name: "Stamet El Tari", city: "Kupang, NTT" },
+  "97378": { name: "Stamet Tardamu", city: "Sabu Raijua, NTT" },
+  "97380": { name: "Stamet David Constantijn Saudale", city: "Rote Ndao, NTT" },
+  // --- MALUKU & PAPUA (974xx - 979xx) ---
+  "97430": { name: "Stamet Sultan Babullah", city: "Ternate, Maluku Utara" },
+  "97460": { name: "Stamet Emalamo", city: "Kepulauan Sula, Maluku Utara" },
+  "97502": { name: "Stamet Domine Eduard Osok", city: "Sorong, Papua Barat Daya" },
+  "97530": { name: "Stamet Rendani", city: "Manokwari, Papua Barat" },
+  "97560": { name: "Stamet Frans Kaisiepo", city: "Biak Numfor, Papua" },
+  "97580": { name: "Stamet Stevanus Rumbewas", city: "Kepulauan Yapen, Papua" },
+  "97600": { name: "Stamet Utarom", city: "Kaimana, Papua Barat" },
+  "97686": { name: "Stamet Wamena", city: "Jayawijaya, Papua Pegunungan" },
+  "97690": { name: "Stamet Sentani", city: "Jayapura, Papua" },
+  "97724": { name: "Stamet Pattimura", city: "Ambon, Maluku" },
+  "97748": { name: "Stamet Bandaneira", city: "Maluku Tengah, Maluku" },
+  "97760": { name: "Stamet Fakfak (Torea)", city: "Fakfak, Papua Barat" },
+  "97796": { name: "Stamet Mozes Kilangin", city: "Mimika (Timika), Papua Tengah" },
+  "97810": { name: "Stamet Karel Sadsuitubun", city: "Maluku Tenggara (Tual), Maluku" },
+  "97876": { name: "Stamet Tanah Merah", city: "Boven Digoel, Papua Selatan" },
+  "97900": { name: "Stamet Mathilda Batlayeri", city: "Kepulauan Tanimbar, Maluku" },
+  "97980": { name: "Stamet Mopah", city: "Merauke, Papua Selatan" }
+};
 var IW_MAP = {
   "0": "Kecepatan angin diestimasi dalam meter per detik (m/s)",
   "1": "Kecepatan angin diukur anemometer dalam meter per detik (m/s)",
@@ -413,6 +678,17 @@ function decodeWaveHeight(hh) {
   return `${(val * 0.5).toFixed(1)} m (${val} setengah meter)`;
 }
 __name(decodeWaveHeight, "decodeWaveHeight");
+function getCloudLayerMeters(hs) {
+  if (hs === "//" || !/^\d{2}$/.test(hs)) return null;
+  const v = parseInt(hs, 10);
+  if (v === 0) return 15;
+  if (v >= 1 && v <= 50) return v * 30;
+  if (v >= 56 && v <= 80) return (v - 50) * 300;
+  if (v >= 81 && v <= 88) return 9e3 + (v - 80) * 1500;
+  if (v === 89) return 22e3;
+  return null;
+}
+__name(getCloudLayerMeters, "getCloudLayerMeters");
 function decodeCloudLayerHeight(hs) {
   if (hs === "//") return "Tidak diketahui";
   const v = parseInt(hs, 10);
@@ -485,7 +761,7 @@ var SynopValidatorJS = class {
         tok,
         secName,
         "error",
-        `Urutan kelompok '${tok}' tidak sesuai standar sekuensial ${secName}.`,
+        `Urutan kelompok '${tok}' tidak sesuai standar sekuensial ${secName} (WMO FM-12).`,
         "Susun kelompok secara berurutan dari angka pengenal terkecil ke terbesar."
       );
     }
@@ -515,7 +791,7 @@ var SynopValidatorJS = class {
         "(Akhir Berita)",
         "Umum",
         "error",
-        "Berita SYNOP tidak diakhiri dengan tanda sama dengan (=).",
+        "Berita SYNOP tidak diakhiri dengan tanda sama dengan (=) sesuai aturan WMO FM-12.",
         'Tambahkan karakter "=" pada kelompok terakhir berita.'
       );
     }
@@ -592,7 +868,7 @@ var SynopValidatorJS = class {
             "Seksi 2",
             "error",
             `Urutan seksi salah: Seksi 2 (222Dvvs) muncul setelah Seksi ${section}.`,
-            "Urutan seksi wajib: Seksi 0 -> Seksi 1 -> Seksi 2 (222) -> Seksi 3 (333) -> Seksi 4 (444) -> Seksi 5 (555)."
+            "Urutan seksi wajib WMO FM-12: Seksi 0 -> Seksi 1 -> Seksi 2 (222) -> Seksi 3 (333) -> Seksi 4 (444) -> Seksi 5 (555)."
           );
         }
         section = 2;
@@ -615,7 +891,7 @@ var SynopValidatorJS = class {
         }
         section = 3;
         tokObj.section = "Seksi 3";
-        this.addDecoded("Seksi 3 (333)", tok, "Pengenal Seksi 3 (Data Regional & Klimatologi WMO Region V / BMKG)");
+        this.addDecoded("Seksi 3 (333)", tok, "Pengenal Seksi 3 (Data Regional WMO Region V / Formulir ME-48 BMKG)");
         this.tokens.push(tokObj);
         return;
       }
@@ -639,7 +915,7 @@ var SynopValidatorJS = class {
       if (section >= 1 && tok === "555") {
         section = 5;
         tokObj.section = "Seksi 5";
-        this.addDecoded("Seksi 5 (555)", tok, "Pengenal Seksi 5 (Data Nasional Internal BMKG)");
+        this.addDecoded("Seksi 5 (555)", tok, "Pengenal Seksi 5 (Data Nasional Internal ME-48 BMKG)");
         this.tokens.push(tokObj);
         return;
       }
@@ -671,7 +947,7 @@ var SynopValidatorJS = class {
         "",
         "Seksi 0",
         "error",
-        "Seksi 0 tidak lengkap. Wajib memuat 3 kelompok: AAXX YYGGiw IIiii.",
+        "Seksi 0 tidak lengkap. Wajib memuat 3 kelompok sesuai WMO FM-12: AAXX YYGGiw IIiii.",
         "Lengkapi identitas berita di awal laporan (contoh: AAXX 28004 97370)."
       );
     } else if (sec1State.mandatoryStep < 2) {
@@ -713,12 +989,13 @@ var SynopValidatorJS = class {
           tok,
           "Header GTS",
           "error",
-          `Format TTAAii header buletin ('${tok}') tidak sesuai standar WMO (contoh: SMID53 atau SIID53).`,
-          "Gunakan format 6 karakter seperti SMID53 (utama), SIID53 (intermediet), atau SNID53 (non-standar)."
+          `Format TTAAii header buletin ('${tok}') tidak sesuai standar WMO-386 (contoh: SMID53 atau SIID53).`,
+          "Gunakan format 6 karakter: SM (utama), SI (intermediet), atau SN (non-standar) + kode negara + 2 digit."
         );
       } else {
         this.ctx.hdr_tt = tok.slice(0, 2);
-        this.addDecoded("Header GTS", tok, `Designator Buletin WMO (${tok} \u2014 Laporan Sinoptik Indonesia)`);
+        const typeLabel = tok.startsWith("SM") ? "Utama (00/06/12/18 UTC)" : tok.startsWith("SI") ? "Intermediet (03/09/15/21 UTC)" : "Non-Standar";
+        this.addDecoded("Header GTS", tok, `Designator Buletin WMO (${tok} \u2014 Laporan Sinoptik ${typeLabel})`);
       }
     } else if (step === 1) {
       if (!/^[A-Z]{4}$/.test(tok)) {
@@ -727,8 +1004,8 @@ var SynopValidatorJS = class {
           tok,
           "Header GTS",
           "error",
-          `Indikator lokasi CCCC ('${tok}') pada header buletin wajib 4 huruf ICAO (contoh: WATT).`,
-          "Gunakan 4 huruf sandi pusat pengumpul (misal WATT untuk Kupang)."
+          `Indikator lokasi CCCC ('${tok}') pada header buletin wajib 4 huruf ICAO (contoh: WATT / WATG).`,
+          "Gunakan 4 huruf sandi pusat pengumpul ICAO."
         );
       } else {
         this.addDecoded("Header GTS", tok, `Pusat Pengumpul / Lokasi ICAO (${tok})`);
@@ -769,7 +1046,7 @@ var SynopValidatorJS = class {
         "Header GTS",
         "error",
         `Token tambahan '${tok}' tidak dikenali sebelum pengenal AAXX.`,
-        "Header komunikasi sebelum AAXX maksimal 3 kelompok (TTAAii CCCC YYGGgg)."
+        "Header komunikasi GTS sebelum AAXX maksimal 3 kelompok (TTAAii CCCC YYGGgg)."
       );
     }
   }
@@ -782,10 +1059,10 @@ var SynopValidatorJS = class {
           "Seksi 0",
           "error",
           `Pengenal berita pertama harus 'AAXX', ditemukan '${tok}'.`,
-          "Ubah kelompok pertama menjadi 'AAXX' untuk laporan sinoptik darat."
+          "Ubah kelompok pertama menjadi 'AAXX' untuk laporan sinoptik darat (FM-12)."
         );
       } else {
-        this.addDecoded("Seksi 0 (Identitas)", tok, "Laporan Sinoptik Stasiun Permukaan Darat (FM-12 SYNOP)");
+        this.addDecoded("Seksi 0 (Identitas)", tok, "Laporan Sinoptik Stasiun Permukaan Darat (WMO FM-12 SYNOP)");
       }
     } else if (step === 1) {
       if (!/^\d{5}$/.test(tok)) {
@@ -835,7 +1112,7 @@ var SynopValidatorJS = class {
           tok,
           "Seksi 0",
           "error",
-          `Indikator satuan angin iw = '${iw}' tidak valid.`,
+          `Indikator satuan angin iw = '${iw}' tidak valid menurut Tabel WMO 1855.`,
           "Gunakan iw = 0 atau 1 (m/s), atau iw = 3 atau 4 (knot)."
         );
       }
@@ -854,24 +1131,19 @@ var SynopValidatorJS = class {
           "Seksi 0",
           "error",
           `Nomor indeks stasiun IIiii ('${tok}') wajib 5 digit angka.`,
-          "Masukkan 5 digit nomor stasiun WMO (contoh Indonesia: 97370 untuk Tenau Kupang)."
+          "Masukkan 5 digit nomor indeks stasiun WMO."
         );
         return;
       }
       const ii = tok.slice(0, 2);
       this.ctx.wmo = tok;
-      const noteRegion = ii === "96" || ii === "97" ? "Blok WMO Indonesia (Region V)" : `Blok WMO ${ii}`;
-      if (ii !== "96" && ii !== "97") {
-        this.addDiag(
-          idx,
-          tok,
-          "Seksi 0",
-          "warning",
-          `Blok stasiun II = '${ii}' bukan blok stasiun Indonesia (96 atau 97).`,
-          "Pastikan nomor stasiun WMO sudah sesuai (96xxx atau 97xxx untuk Indonesia)."
-        );
+      const stInfo = WMO_STATIONS_ID[tok] || null;
+      if (stInfo) {
+        this.addDecoded("Seksi 0 (Identitas)", tok, `Indeks WMO ${tok}: ${stInfo.name} (${stInfo.city})`);
+      } else {
+        const noteRegion = ii === "96" || ii === "97" ? "Blok WMO Indonesia (Region V)" : `Blok WMO ${ii}`;
+        this.addDecoded("Seksi 0 (Identitas)", tok, `Indeks Stasiun WMO: ${tok} (${noteRegion})`);
       }
-      this.addDecoded("Seksi 0 (Identitas)", tok, `Indeks Stasiun WMO: ${tok} (${noteRegion})`);
     }
   }
   parseSection1(idx, tok, state) {
@@ -881,7 +1153,7 @@ var SynopValidatorJS = class {
         tok,
         "Seksi 1",
         "error",
-        `Panjang kelompok '${tok}' adalah ${tok.length} karakter (wajib tepat 5 karakter).`,
+        `Panjang kelompok '${tok}' adalah ${tok.length} karakter (wajib tepat 5 karakter sesuai aturan WMO FM-12).`,
         "Periksa kembali apakah ada digit yang kurang, berlebih, atau kurang spasi pemisah."
       );
       return;
@@ -894,8 +1166,8 @@ var SynopValidatorJS = class {
           tok,
           "Seksi 1",
           "error",
-          `Format kelompok wajib iRixhVV ('${tok}') tidak valid.`,
-          "iR (0\u20134), ix (1\u20137), h (0\u20139 atau /), VV (00\u201389, 90\u201399, atau //)."
+          `Format kelompok wajib iRixhVV ('${tok}') tidak valid menurut Tabel WMO 1819, 1860, 1600, 4377.`,
+          "iR (0\u20134), ix (1\u20137), h (0\u20139 atau /), VV (00\u201350, 56\u201389, 90\u201399, atau //)."
         );
         return;
       }
@@ -906,7 +1178,7 @@ var SynopValidatorJS = class {
           tok,
           "Seksi 1",
           "error",
-          `Kode jarak pandang VV = '${vv}' tidak digunakan dalam tabel WMO (51\u201355 dicadangkan).`,
+          `Kode jarak pandang VV = '${vv}' tidak digunakan dalam Tabel WMO 4377 (51\u201355 dicadangkan).`,
           "Gunakan 50 untuk 5.0 km atau 56 untuk 6 km."
         );
       }
@@ -945,7 +1217,7 @@ var SynopValidatorJS = class {
             tok,
             "Seksi 1",
             "error",
-            `Arah angin dd = '${dd}' tidak valid (harus 00, 01\u201336, atau 99).`,
+            `Arah angin dd = '${dd}' tidak valid menurut Tabel WMO 0877 (harus 00, 01\u201336, atau 99).`,
             "Gunakan 00 untuk calm, 01\u201336 untuk 10\xB0\u2013360\xB0, atau 99 jika arah berubah-ubah."
           );
         }
@@ -955,7 +1227,7 @@ var SynopValidatorJS = class {
             tok,
             "Seksi 1",
             "error",
-            `Arah angin dd = 00 (Calm), tetapi kecepatan ff = '${ff}' tidak 00.`,
+            `Aturan WMO Reg. 12.2.2.3.2: Arah angin dd = 00 (Calm), tetapi kecepatan ff = '${ff}' tidak 00.`,
             "Jika angin tenang (calm), tulis 0000; jika bertiup dari Utara (360\xB0), tulis dd = 36."
           );
         }
@@ -965,7 +1237,7 @@ var SynopValidatorJS = class {
             tok,
             "Seksi 1",
             "error",
-            `Kecepatan angin ff = 00 (Calm), tetapi arah angin dd = '${dd}' bukan 00.`,
+            `Aturan WMO Reg. 12.2.2.3.2: Kecepatan angin ff = 00 (Calm), tetapi arah angin dd = '${dd}' bukan 00.`,
             "Jika kecepatan 00, arah angin wajib 00."
           );
         }
@@ -985,7 +1257,7 @@ var SynopValidatorJS = class {
           tok,
           "Seksi 1",
           "error",
-          `Kelompok '00fff' (${tok}) hanya boleh muncul jika kecepatan angin ff pada Nddff bernilai 99.`,
+          `Aturan WMO Reg. 12.2.2.3.3: Kelompok '00fff' (${tok}) hanya dilaporkan jika ff pada Nddff bernilai 99.`,
           `Hapus kelompok ${tok} jika kecepatan angin di bawah 99 ${unit}.`
         );
       }
@@ -1014,7 +1286,7 @@ var SynopValidatorJS = class {
             "Seksi 1",
             "error",
             `Format Suhu Udara 1snTTT ('${tok}') tidak valid.`,
-            "Gunakan 1 + sn (0=positif, 1=negatif) + 3 digit persepuluhan \xB0C (misal 10307 = +30.7\xB0C)."
+            "Gunakan 1 + sn (0=positif/nol, 1=negatif) + 3 digit persepuluhan \xB0C."
           );
         } else {
           const val = this.parseSignedTenths(tok);
@@ -1030,15 +1302,17 @@ var SynopValidatorJS = class {
             tok,
             "Seksi 1",
             "error",
-            `Format Titik Embun 2snTdTdTd ('${tok}') tidak valid.`,
-            "Gunakan 2 + sn (0/1) + 3 digit persepuluhan \xB0C (misal 20272 = +27.2\xB0C)."
+            `Format Titik Embun 2snTdTdTd / 29UUU ('${tok}') tidak valid.`,
+            "Gunakan 2 + sn (0/1) + 3 digit persepuluhan \xB0C, atau 29 + 3 digit RH."
           );
         } else if (tok !== "2////" && tok[1] !== "9") {
           const val = this.parseSignedTenths(tok);
           this.ctx.dewpoint = val;
           this.addDecoded("Seksi 1 (Utama)", tok, `Suhu Titik Embun (Td): ${val >= 0 ? "+" : ""}${val.toFixed(1)} \xB0C`);
+        } else if (tok[1] === "9") {
+          this.addDecoded("Seksi 1 (Utama)", tok, `Kelembapan Relatif (29UUU): ${parseInt(tok.slice(2, 5), 10)}%`);
         } else {
-          this.addDecoded("Seksi 1 (Utama)", tok, "Suhu Titik Embun / Kelembapan Khusus");
+          this.addDecoded("Seksi 1 (Utama)", tok, "Suhu Titik Embun tidak diamati (2////)");
         }
         break;
       case "3":
@@ -1050,7 +1324,7 @@ var SynopValidatorJS = class {
             "Seksi 1",
             "error",
             `Format Tekanan Stasiun 3P0P0P0P0 ('${tok}') tidak valid.`,
-            "Gunakan 3 diikuti 4 digit tekanan QFE dalam persepuluhan hPa tanpa ribuan (misal 30105 = 1010.5 hPa)."
+            "Gunakan 3 diikuti 4 digit tekanan QFE dalam persepuluhan hPa tanpa ribuan."
           );
         } else {
           const qfe = this.parsePressureTenths(tok);
@@ -1067,7 +1341,7 @@ var SynopValidatorJS = class {
             "Seksi 1",
             "error",
             `Format Tekanan Permukaan Laut 4PPPP ('${tok}') tidak valid.`,
-            "Gunakan 4 diikuti 4 digit tekanan QFF dalam persepuluhan hPa tanpa ribuan (misal 40131 = 1013.1 hPa)."
+            "Gunakan 4 diikuti 4 digit tekanan QFF dalam persepuluhan hPa tanpa ribuan."
           );
         } else {
           const qff = this.parsePressureTenths(tok);
@@ -1078,15 +1352,15 @@ var SynopValidatorJS = class {
       case "5":
         this.checkOrder(idx, tok, "Seksi 1", state, 6);
         if (tok === "5////") {
-          this.addDecoded("Seksi 1 (Utama)", tok, "Kecenderungan Tekanan 3 Jam (5appp): Tidak dilaporkan / wilayah tropis");
+          this.addDecoded("Seksi 1 (Utama)", tok, "Kecenderungan Tekanan 3 Jam (5appp): Tidak dilaporkan (5////)");
         } else if (!/^5[0-8]\d{3}$/.test(tok)) {
           this.addDiag(
             idx,
             tok,
             "Seksi 1",
             "error",
-            `Format Kecenderungan Tekanan 5appp ('${tok}') tidak valid.`,
-            "Gunakan 5 + a (0\u20138) + 3 digit perubahan tekanan 3 jam, atau 5//// jika tidak dilaporkan."
+            `Format Kecenderungan Tekanan 5appp ('${tok}') tidak valid menurut Tabel WMO 0200.`,
+            "Gunakan 5 + a (0\u20138) + 3 digit perubahan tekanan 3 jam, atau 5////."
           );
         } else {
           const a = tok[1], pppStr = tok.slice(2, 5), ppp = parseInt(pppStr, 10) / 10;
@@ -1096,17 +1370,8 @@ var SynopValidatorJS = class {
               tok,
               "Seksi 1",
               "error",
-              `Karakteristik tekanan a = 4 (Tetap/Steady), tetapi nilai perubahan ppp = '${pppStr}' bukan 000.`,
+              `Aturan Tabel WMO 0200: Karakteristik tekanan a = 4 (Tetap/Steady) mewajibkan ppp = 000 (ditemukan '${pppStr}').`,
               "Jika tekanan tetap (a = 4), wajib ditulis 54000."
-            );
-          } else if (pppStr === "000" && !["0", "4", "5"].includes(a)) {
-            this.addDiag(
-              idx,
-              tok,
-              "Seksi 1",
-              "warning",
-              "Perubahan tekanan 3 jam ppp = 000, umumnya menggunakan karakteristik a = 4 (tetap), 0, atau 5.",
-              "Periksa kembali kecenderungan barograf 3 jam terakhir."
             );
           }
           this.addDecoded("Seksi 1 (Utama)", tok, `Kecenderungan Tekanan 3 Jam: ${ppp.toFixed(1)} hPa | Karakteristik (a=${a}): ${A_MAP[a]}`);
@@ -1121,7 +1386,7 @@ var SynopValidatorJS = class {
             tok,
             "Seksi 1",
             "error",
-            `Format Curah Hujan 6RRRtR ('${tok}') tidak valid.`,
+            `Format Curah Hujan 6RRRtR ('${tok}') tidak valid menurut Tabel WMO 3590 & 4019.`,
             "Gunakan 6 + RRR (000\u2013999 atau ///) + tR (1\u20139 atau /)."
           );
         } else {
@@ -1138,7 +1403,7 @@ var SynopValidatorJS = class {
             tok,
             "Seksi 1",
             "error",
-            `Format Kelompok Cuaca 7wwW1W2 ('${tok}') tidak valid.`,
+            `Format Kelompok Cuaca 7wwW1W2 ('${tok}') tidak valid menurut Tabel WMO 4677 & 4561.`,
             "Gunakan 7 + ww (00\u201399) + W1 (0\u20139 atau /) + W2 (0\u20139 atau /)."
           );
         } else {
@@ -1150,8 +1415,8 @@ var SynopValidatorJS = class {
               tok,
               "Seksi 1",
               "error",
-              `Urutan cuaca lampau salah: W1 (${w1}) lebih kecil dari W2 (${w2}).`,
-              `Aturan WMO wajib W1 >= W2 (tukar menjadi 7${ww}${w2}${w1}).`
+              `Aturan WMO Reg. 12.2.6.6.2: Urutan cuaca lampau W1 (${w1}) tidak boleh lebih kecil dari W2 (${w2}).`,
+              `Wajib W1 >= W2 (tukar menjadi 7${ww}${w2}${w1}).`
             );
           }
           this.addDecoded(
@@ -1170,21 +1435,11 @@ var SynopValidatorJS = class {
             tok,
             "Seksi 1",
             "error",
-            `Format Kelompok Awan 8NhCLCMCH ('${tok}') tidak valid.`,
+            `Format Kelompok Awan 8NhCLCMCH ('${tok}') tidak valid menurut Tabel WMO 2700, 0513, 0515, 0509.`,
             "Gunakan 8 + Nh (0\u20139 atau /) + CL (0\u20139 atau /) + CM (0\u20139 atau /) + CH (0\u20139 atau /)."
           );
         } else {
           const nh = tok[1], cl = tok[2], cm = tok[3], ch = tok[4];
-          if (nh === "9") {
-            this.addDiag(
-              idx,
-              tok,
-              "Seksi 1",
-              "warning",
-              "Nilai Nh = 9 jarang digunakan kecuali langit terhalang kabut/asap.",
-              "Jika langit tertutup kabut/asap (N=9), gunakan 8////."
-            );
-          }
           this.addDecoded(
             "Seksi 1 (Utama)",
             tok,
@@ -1225,8 +1480,8 @@ var SynopValidatorJS = class {
           tok,
           "Seksi 1",
           "error",
-          `Kelompok '${tok}' tidak dikenali di dalam Seksi 1.`,
-          "Periksa angka pengenal kelompok (1\u20139) atau pastikan pengenal seksi (222/333/444/555) tidak terlewat."
+          `Kelompok '${tok}' tidak dikenali di dalam Seksi 1 (WMO FM-12).`,
+          "Periksa angka pengenal kelompok (1\u20139) atau pengenal seksi (222/333/444/555)."
         );
     }
   }
@@ -1238,7 +1493,7 @@ var SynopValidatorJS = class {
         "Seksi 2",
         "error",
         `Format pengenal Seksi 2 '${tok}' tidak valid.`,
-        "Gunakan 222 + Dv (0\u20139 atau /) + vs (0\u20139 atau /), contoh: 22200 untuk stasiun pesisir diam."
+        "Gunakan 222 + Dv (0\u20139 atau /) + vs (0\u20139 atau /)."
       );
       return;
     }
@@ -1289,7 +1544,7 @@ var SynopValidatorJS = class {
         this.addDecoded("Seksi 2 (Maritim)", tok, `${label}: Periode ${p === "//" ? "-" : parseInt(p, 10) + " detik"} | Tinggi: ${decodeWaveHeight(h)}`);
       }
     } else {
-      this.addDiag(idx, tok, "Seksi 2", "warning", `Kelompok '${tok}' di Seksi 2 tidak termasuk kelompok maritim standar (0\u20135).`, "Periksa apakah kelompok ini seharusnya berada setelah 333 atau 555.");
+      this.addDiag(idx, tok, "Seksi 2", "error", `Kelompok '${tok}' tidak dikenali dalam Seksi 2 (WMO FM-12).`, "Periksa kembali kelompok maritim atau pengenal seksi 333 / 555.");
     }
   }
   parseSection3(idx, tok, state) {
@@ -1311,8 +1566,8 @@ var SynopValidatorJS = class {
           tok,
           "Seksi 3",
           "error",
-          `Angka pengenal Sandi 5F24F24F24F24 salah atau sandi 5F24F24F24F24 tidak dimasukkan ('${tok}').`,
-          "Setelah kelompok radiasi 55508, wajib diikuti 5 + 4 digit angka nilai radiasi 24 jam (contoh: 51560)."
+          `Aturan WMO Region V / ME-48 BMKG: Setelah kelompok 555ss wajib diikuti 5F24F24F24F24 (ditemukan '${tok}').`,
+          "Masukkan kelompok 5 + 4 digit nilai radiasi 24 jam (contoh: 51560) tepat setelah 55508."
         );
         if (/^5[0-4/][0-9/]{3}$/.test(tok)) return;
       }
@@ -1333,9 +1588,6 @@ var SynopValidatorJS = class {
           this.addDecoded("Seksi 3 (Regional)", tok, "Lama Penyinaran Matahari (55SSS): Tidak diamati");
         } else {
           const hrs = parseInt(tok.slice(2, 5), 10) / 10;
-          if (hrs > 14) {
-            this.addDiag(idx, tok, "Seksi 3", "warning", `Lama penyinaran matahari (${hrs.toFixed(1)} jam) melebihi batas wajar wilayah tropis Indonesia (\u2264 14.0 jam).`, "Periksa kembali nilai SSS (persepuluhan jam).");
-          }
           this.addDecoded("Seksi 3 (Regional)", tok, `Lama Penyinaran Matahari (55SSS): ${hrs.toFixed(1)} jam`);
         }
         return;
@@ -1370,12 +1622,15 @@ var SynopValidatorJS = class {
         this.ctx.sec3_5_types["5j"] = (this.ctx.sec3_5_types["5j"] || 0) + 1;
         if (this.ctx.sec3_5_types["5j"] > 1) {
           this.addDiag(idx, tok, "Seksi 3", "error", `Kelompok 5j1j2j3j4 duplikat ('${tok}').`, `Hapus kelompok duplikat '${tok}' pada Seksi 3.`);
+        } else if (/^5[0-4]\d{3}$/.test(tok)) {
+          const evapMm = parseInt(tok.slice(1, 5), 10) / 10;
+          this.addDecoded("Seksi 3 (Regional)", tok, `Penguapan Panci Terbuka 24 Jam / Evaporasi ME-48 (${tok}): ${evapMm.toFixed(1)} mm`);
         } else {
-          this.addDecoded("Seksi 3 (Regional)", tok, `Kelompok Suplementer Regional 5j1j2j3j4 (${tok})`);
+          this.addDecoded("Seksi 3 (Regional)", tok, `Kelompok Suplementer Regional / Evaporasi ME-48 (${tok})`);
         }
         return;
       }
-      this.addDiag(idx, tok, "Seksi 3", "error", `Format kelompok Seksi 3 berawalan 5 ('${tok}') tidak dikenali.`, "Gunakan sandi standar Seksi 3: 55SSS, 555ss, 5F24, 56DLDMDH, 57CDaec, atau 58/59ppp.");
+      this.addDiag(idx, tok, "Seksi 3", "error", `Format kelompok Seksi 3 berawalan 5 ('${tok}') tidak dikenali.`, "Gunakan sandi standar Seksi 3: 50EEE, 55SSS, 555ss, 5F24, 56DLDMDH, 57CDaec, atau 58/59ppp.");
       return;
     }
     if (this.ctx.expect_5F24) {
@@ -1385,7 +1640,7 @@ var SynopValidatorJS = class {
         tok,
         "Seksi 3",
         "error",
-        "Angka pengenal Sandi 5F24F24F24F24 salah atau sandi 5F24F24F24F24 tidak dimasukkan setelah 555ss.",
+        "Aturan WMO Region V / ME-48 BMKG: Kelompok 5F24F24F24F24 wajib dimasukkan setelah 555ss.",
         "Tambahkan kelompok 5F24F24F24F24 (contoh: 51560) tepat setelah 55508."
       );
     }
@@ -1403,7 +1658,7 @@ var SynopValidatorJS = class {
         } else {
           const tx = this.parseSignedTenths(tok);
           if (this.ctx.temp !== null && tx < this.ctx.temp) {
-            this.addDiag(idx, tok, "Seksi 3", "warning", `Suhu maksimum (${tx.toFixed(1)}\xB0C) lebih rendah dari suhu udara saat ini (${this.ctx.temp.toFixed(1)}\xB0C).`, "Periksa kembali apakah kelompok 1snTxTxTx tertukar dengan suhu minimum.");
+            this.addDiag(idx, tok, "Seksi 3", "warning", `Suhu maksimum (${tx.toFixed(1)}\xB0C) lebih rendah dari suhu udara saat ini (${this.ctx.temp.toFixed(1)}\xB0C).`, "Periksa kembali kelompok 1snTxTxTx dan 1snTTT.");
           }
           this.addDecoded("Seksi 3 (Regional)", tok, `Suhu Udara Maksimum (Tx): ${tx >= 0 ? "+" : ""}${tx.toFixed(1)} \xB0C`);
         }
@@ -1416,7 +1671,7 @@ var SynopValidatorJS = class {
         } else {
           const tn = this.parseSignedTenths(tok);
           if (this.ctx.temp !== null && tn > this.ctx.temp) {
-            this.addDiag(idx, tok, "Seksi 3", "warning", `Suhu minimum (${tn.toFixed(1)}\xB0C) lebih tinggi dari suhu udara saat ini (${this.ctx.temp.toFixed(1)}\xB0C).`, "Periksa kembali apakah kelompok 2snTnTnTn tertukar dengan suhu maksimum.");
+            this.addDiag(idx, tok, "Seksi 3", "warning", `Suhu minimum (${tn.toFixed(1)}\xB0C) lebih tinggi dari suhu udara saat ini (${this.ctx.temp.toFixed(1)}\xB0C).`, "Periksa kembali kelompok 2snTnTnTn dan 1snTTT.");
           }
           this.addDecoded("Seksi 3 (Regional)", tok, `Suhu Udara Minimum (Tn): ${tn >= 0 ? "+" : ""}${tn.toFixed(1)} \xB0C`);
         }
@@ -1451,13 +1706,13 @@ var SynopValidatorJS = class {
         this.checkOrder(idx, tok, "Seksi 3", state, 8, true);
         this.ctx.sec3_has_8 = true;
         if (!/^8[0-9/][0-9/](\d{2}|\/\/)$/.test(tok)) {
-          this.addDiag(idx, tok, "Seksi 3", "error", `Format Lapisan Awan 8NChshs ('${tok}') tidak valid.`, "Gunakan 8 + Ns (0\u20139 atau /) + C (0\u20139 atau /) + hshs (00\u201389 atau //).");
+          this.addDiag(idx, tok, "Seksi 3", "error", `Format Lapisan Awan 8NChshs ('${tok}') tidak valid menurut Tabel WMO 2700, 0500, 1677.`, "Gunakan 8 + Ns (0\u20139 atau /) + C (0\u20139 atau /) + hshs (00\u201350, 56\u201389, atau //).");
         } else {
           const ns = tok[1], c = tok[2], hs = tok.slice(3, 5);
           if (hs !== "//" && parseInt(hs, 10) >= 51 && parseInt(hs, 10) <= 55) {
-            this.addDiag(idx, tok, "Seksi 3", "error", `Kode tinggi dasar awan hshs = '${hs}' tidak digunakan dalam tabel WMO (51\u201355 dicadangkan).`, "Gunakan 00\u201350 atau 56\u201389.");
+            this.addDiag(idx, tok, "Seksi 3", "error", `Kode tinggi dasar awan hshs = '${hs}' tidak digunakan dalam Tabel WMO 1677 (51\u201355 dicadangkan).`, "Gunakan 00\u201350 atau 56\u201389.");
           }
-          this.ctx.sec3_cloud_layers.push({ idx, tok, ns, c });
+          this.ctx.sec3_cloud_layers.push({ idx, tok, ns, c, hs, meters: getCloudLayerMeters(hs) });
           this.addDecoded("Seksi 3 (Regional)", tok, `Lapisan Awan Individual: Jumlah=${ns} okta | Jenis=${CLOUD_GENUS_MAP[c] || "-"} | Tinggi Dasar=${decodeCloudLayerHeight(hs)}`);
         }
         break;
@@ -1470,7 +1725,7 @@ var SynopValidatorJS = class {
         }
         break;
       default:
-        this.addDiag(idx, tok, "Seksi 3", "error", `Kelompok '${tok}' tidak dikenali di Seksi 3.`, "Periksa kembali sandi kelompok Seksi 3.");
+        this.addDiag(idx, tok, "Seksi 3", "error", `Kelompok '${tok}' tidak dikenali di Seksi 3 (WMO FM-12).`, "Periksa kembali sandi kelompok Seksi 3.");
     }
   }
   parseSection4(idx, tok) {
@@ -1490,7 +1745,7 @@ var SynopValidatorJS = class {
       this.addDiag(idx, tok, "Seksi 5", "error", `Format kelompok nasional Seksi 5 ('${tok}') wajib 5 karakter.`, "Pastikan kelompok nasional BMKG berjumlah tepat 5 karakter.");
       return;
     }
-    this.addDecoded("Seksi 5 (Nasional)", tok, `Kelompok Data Nasional / Internal BMKG (${tok})`);
+    this.addDecoded("Seksi 5 (Nasional)", tok, `Kelompok Data Nasional / Internal ME-48 BMKG (${tok})`);
   }
   runCrossGroupValidation() {
     const { iR, ix, h, vv, N, gg, yy } = this.ctx;
@@ -1514,44 +1769,54 @@ var SynopValidatorJS = class {
         "Pastikan jam pengamatan pada header buletin sama dengan YYGGiw."
       );
     }
+    if (this.ctx.hdr_tt === "SM" && gg !== null && ![0, 6, 12, 18].includes(gg)) {
+      this.addDiag(
+        -1,
+        "SM / GG",
+        "Header GTS",
+        "warning",
+        `Header 'SM' (WMO-386) diperuntukkan bagi jam sinoptik utama (00, 06, 12, 18 UTC), sedangkan laporan ini jam ${String(gg).padStart(2, "0")} UTC.`,
+        "Gunakan SI untuk jam intermediet (03, 09, 15, 21 UTC) atau SN untuk jam non-standar."
+      );
+    }
     if (iR === "0" && (!this.ctx.sec1_has_6 || !this.ctx.sec3_has_6)) {
       this.addDiag(
         -1,
         "iR=0",
         "Lintas Seksi",
         "error",
-        "Indikator iR = 0 mewajibkan kelompok 6RRRtR dilaporkan di Seksi 1 DAN Seksi 3.",
+        "Aturan Tabel WMO 1819: Indikator iR = 0 mewajibkan kelompok 6RRRtR dilaporkan di Seksi 1 DAN Seksi 3.",
         "Tambahkan 6RRRtR pada kedua seksi, atau ubah iR menjadi 1 (hanya Seksi 1) atau 2 (hanya Seksi 3)."
       );
     } else if (iR === "1") {
-      if (!this.ctx.sec1_has_6) this.addDiag(-1, "iR=1", "Lintas Seksi", "error", "Indikator iR = 1 mewajibkan kelompok 6RRRtR ada di Seksi 1.", "Tambahkan 6RRRtR di Seksi 1 atau ubah iR = 3.");
-      if (this.ctx.sec3_has_6) this.addDiag(-1, "iR=1", "Lintas Seksi", "error", "Indikator iR = 1 melarang kelompok 6RRRtR muncul di Seksi 3.", "Hapus 6RRRtR di Seksi 3 atau ubah iR = 0.");
+      if (!this.ctx.sec1_has_6) this.addDiag(-1, "iR=1", "Lintas Seksi", "error", "Aturan Tabel WMO 1819: Indikator iR = 1 mewajibkan kelompok 6RRRtR ada di Seksi 1.", "Tambahkan 6RRRtR di Seksi 1 atau ubah iR = 3.");
+      if (this.ctx.sec3_has_6) this.addDiag(-1, "iR=1", "Lintas Seksi", "error", "Aturan Tabel WMO 1819: Indikator iR = 1 melarang kelompok 6RRRtR muncul di Seksi 3.", "Hapus 6RRRtR di Seksi 3 atau ubah iR = 0.");
     } else if (iR === "2") {
-      if (!this.ctx.sec3_has_6) this.addDiag(-1, "iR=2", "Lintas Seksi", "error", "Indikator iR = 2 mewajibkan kelompok 6RRRtR ada di Seksi 3.", "Tambahkan 6RRRtR di Seksi 3.");
-      if (this.ctx.sec1_has_6) this.addDiag(-1, "iR=2", "Lintas Seksi", "error", "Indikator iR = 2 melarang kelompok 6RRRtR muncul di Seksi 1.", "Hapus 6RRRtR di Seksi 1 atau ubah iR = 0.");
+      if (!this.ctx.sec3_has_6) this.addDiag(-1, "iR=2", "Lintas Seksi", "error", "Aturan Tabel WMO 1819: Indikator iR = 2 mewajibkan kelompok 6RRRtR ada di Seksi 3.", "Tambahkan 6RRRtR di Seksi 3.");
+      if (this.ctx.sec1_has_6) this.addDiag(-1, "iR=2", "Lintas Seksi", "error", "Aturan Tabel WMO 1819: Indikator iR = 2 melarang kelompok 6RRRtR muncul di Seksi 1.", "Hapus 6RRRtR di Seksi 1 atau ubah iR = 0.");
     } else if ((iR === "3" || iR === "4") && (this.ctx.sec1_has_6 || this.ctx.sec3_has_6)) {
-      this.addDiag(-1, `iR=${iR}`, "Lintas Seksi", "error", `Indikator iR = ${iR} melarang adanya kelompok 6RRRtR di Seksi 1 maupun Seksi 3.`, "Hapus kelompok 6RRRtR atau ubah iR menjadi 0, 1, atau 2.");
+      this.addDiag(-1, `iR=${iR}`, "Lintas Seksi", "error", `Aturan Tabel WMO 1819: Indikator iR = ${iR} melarang adanya kelompok 6RRRtR di Seksi 1 maupun Seksi 3.`, "Hapus kelompok 6RRRtR atau ubah iR menjadi 0, 1, atau 2.");
     }
     if (["1", "4", "7"].includes(ix) && !this.ctx.sec1_has_7) {
-      this.addDiag(-1, `ix=${ix}`, "Lintas Seksi", "error", `Indikator ix = ${ix} mewajibkan kelompok cuaca 7wwW1W2 dilaporkan di Seksi 1.`, "Tambahkan kelompok 7wwW1W2 atau ubah ix menjadi 2 / 5.");
+      this.addDiag(-1, `ix=${ix}`, "Lintas Seksi", "error", `Aturan Tabel WMO 1860: Indikator ix = ${ix} mewajibkan kelompok cuaca 7wwW1W2 dilaporkan di Seksi 1.`, "Tambahkan kelompok 7wwW1W2 atau ubah ix menjadi 2 / 5.");
     } else if (ix !== null && !["1", "4", "7"].includes(ix) && this.ctx.sec1_has_7) {
-      this.addDiag(-1, `ix=${ix}`, "Lintas Seksi", "error", `Indikator ix = ${ix} melarang kelompok cuaca 7wwW1W2 dilaporkan.`, "Ubah ix menjadi 1 (berawak) atau 4/7 (otomatis).");
+      this.addDiag(-1, `ix=${ix}`, "Lintas Seksi", "error", `Aturan Tabel WMO 1860: Indikator ix = ${ix} melarang kelompok cuaca 7wwW1W2 dilaporkan.`, "Ubah ix menjadi 1 (berawak) atau 4/7 (otomatis).");
     }
     const tok8Sec1Idx = this.tokens.findIndex((t) => t.section === "Seksi 1" && t.clean.startsWith("8"));
     const tok8Sec1 = tok8Sec1Idx >= 0 ? this.tokens[tok8Sec1Idx].clean : null;
     if (N === "0") {
       if (h !== null && h !== "9" && h !== "/") {
-        this.addDiag(-1, `h=${h} / N=0`, "Lintas Seksi", "warning", `Langit cerah (N = 0), tetapi tinggi dasar awan h = '${h}' (seharusnya 9 atau /).`, "Ubah h menjadi 9 jika tidak ada awan.");
+        this.addDiag(-1, `h=${h} / N=0`, "Lintas Seksi", "warning", `Aturan Tabel WMO 1600: Jika tidak ada awan (N = 0), kode h seharusnya 9 (\u2265 2.500 m atau tidak ada awan).`, "Ubah h menjadi 9 jika langit cerah (N = 0).");
       }
       if (this.ctx.sec1_has_8) {
-        this.addDiag(tok8Sec1Idx, tok8Sec1 || "8xxxx", "Lintas Seksi", "error", "Tutupan awan total N = 0 (cerah), sehingga kelompok 8NhCLCMCH di Seksi 1 dilarang ada.", "Hapus kelompok 8NhCLCMCH jika langit cerah (N = 0).");
+        this.addDiag(tok8Sec1Idx, tok8Sec1 || "8xxxx", "Lintas Seksi", "error", "Aturan WMO Reg. 12.2.7.1: Jika N = 0 (cerah), kelompok 8NhCLCMCH di Seksi 1 wajib dihilangkan.", "Hapus kelompok 8NhCLCMCH jika langit cerah (N = 0).");
       }
       if (this.ctx.sec3_has_8) {
-        this.addDiag(-1, "N=0", "Lintas Seksi", "error", "Tutupan awan total N = 0 (cerah), sehingga lapisan awan 8NChshs di Seksi 3 dilarang ada.", "Hapus seluruh kelompok 8NChshs di Seksi 3.");
+        this.addDiag(-1, "N=0", "Lintas Seksi", "error", "Aturan WMO Reg. 12.4.10: Jika N = 0 (cerah), kelompok lapisan awan 8NChshs di Seksi 3 tidak boleh dilaporkan.", "Hapus seluruh kelompok 8NChshs di Seksi 3.");
       }
     } else if (N === "9") {
       if (tok8Sec1 !== null && tok8Sec1 !== "8////") {
-        this.addDiag(tok8Sec1Idx, tok8Sec1, "Lintas Seksi", "error", `Langit tertutup kabut/asap (N = 9), maka kelompok awan Seksi 1 wajib '8////' (ditemukan '${tok8Sec1}').`, "Ubah kelompok awan menjadi '8////'.");
+        this.addDiag(tok8Sec1Idx, tok8Sec1, "Lintas Seksi", "error", `Aturan WMO Reg. 12.2.7.2: Jika langit tertutup kabut/asap (N = 9), kelompok awan Seksi 1 wajib '8////' (ditemukan '${tok8Sec1}').`, "Ubah kelompok awan menjadi '8////'.");
       }
     } else if (N !== null && N !== "/") {
       if (tok8Sec1 !== null && tok8Sec1[1] !== "/" && parseInt(tok8Sec1[1], 10) > parseInt(N, 10)) {
@@ -1563,18 +1828,34 @@ var SynopValidatorJS = class {
         }
       });
     }
+    if (this.ctx.sec3_cloud_layers.length > 1) {
+      for (let i = 1; i < this.ctx.sec3_cloud_layers.length; i++) {
+        const prev = this.ctx.sec3_cloud_layers[i - 1];
+        const curr = this.ctx.sec3_cloud_layers[i];
+        if (prev.meters !== null && curr.meters !== null && curr.meters < prev.meters) {
+          this.addDiag(
+            curr.idx,
+            curr.tok,
+            "Seksi 3",
+            "error",
+            `Aturan WMO Reg. 12.4.10.2: Lapisan awan '${curr.tok}' (${curr.meters} m) lebih rendah dari lapisan sebelumnya '${prev.tok}' (${prev.meters} m).`,
+            "Susun kelompok 8NChshs dari lapisan awan terendah ke tertinggi."
+          );
+        }
+      }
+    }
     if (this.ctx.ww !== null && this.ctx.ww !== "//") {
       const wwInt = parseInt(this.ctx.ww, 10);
       if (wwInt >= 50 && wwInt <= 99 && N === "0") {
-        this.addDiag(-1, `ww=${this.ctx.ww}`, "Lintas Seksi", "error", `Cuaca saat ini melaporkan presipitasi (ww = ${this.ctx.ww}), sehingga tutupan awan N tidak boleh 0.`, "Perbaiki nilai N sesuai tutupan awan aktual (1\u20138 atau 9).");
+        this.addDiag(-1, `ww=${this.ctx.ww}`, "Lintas Seksi", "error", `Presipitasi saat pengamatan (ww = ${this.ctx.ww}) tidak konsisten dengan langit cerah N = 0.`, "Perbaiki nilai N sesuai tutupan awan aktual.");
       }
       if (vv !== null) {
         const visM = getVisibilityMeters(vv);
         if (visM !== null) {
           if (wwInt === 10 && visM < 1e3) {
-            this.addDiag(-1, `ww=10 / VV=${vv}`, "Lintas Seksi", "warning", "Cuaca ww = 10 (Mist/Halimun) umumnya memiliki jarak pandang \u2265 1.000 m.", "Jika jarak pandang < 1.000 m, gunakan kode kabut (ww = 42\u201347).");
+            this.addDiag(-1, `ww=10 / VV=${vv}`, "Lintas Seksi", "error", "Aturan Tabel WMO 4677: Sandi ww = 10 (Mist) didefinisikan untuk jarak pandang \u2265 1.000 m.", "Jika jarak pandang < 1.000 m, gunakan sandi kabut (Fog: ww = 42\u201347).");
           } else if (wwInt >= 42 && wwInt <= 49 && visM >= 1e3) {
-            this.addDiag(-1, `ww=${this.ctx.ww} / VV=${vv}`, "Lintas Seksi", "warning", `Cuaca ww = ${this.ctx.ww} (Fog/Kabut) menurut WMO memiliki jarak pandang < 1.000 m.`, "Jika jarak pandang \u2265 1.000 m, gunakan ww = 10 (Mist).");
+            this.addDiag(-1, `ww=${this.ctx.ww} / VV=${vv}`, "Lintas Seksi", "error", `Aturan Tabel WMO 4677: Sandi ww = ${this.ctx.ww} (Fog/Kabut) didefinisikan untuk jarak pandang < 1.000 m.`, "Jika jarak pandang \u2265 1.000 m, gunakan ww = 10 (Mist).");
           }
         }
       }
@@ -1586,30 +1867,8 @@ var SynopValidatorJS = class {
         "Lintas Seksi",
         "error",
         `Suhu titik embun (${this.ctx.dewpoint.toFixed(1)}\xB0C) melebihi suhu udara bola kering (${this.ctx.temp.toFixed(1)}\xB0C).`,
-        "Secara fisis titik embun selalu <= suhu udara. Periksa kembali kelompok 1 dan 2."
+        "Secara fisis suhu titik embun selalu <= suhu udara. Periksa kembali kelompok 1 dan 2."
       );
-    }
-    if (this.ctx.qfe !== null && this.ctx.qff !== null) {
-      const diffP = this.ctx.qff - this.ctx.qfe;
-      if (diffP < 0) {
-        this.addDiag(
-          -1,
-          "3P0P0P0P0 / 4PPPP",
-          "Lintas Seksi",
-          "error",
-          `Tekanan permukaan laut QFF (${this.ctx.qff.toFixed(1)} hPa) lebih kecil dari tekanan stasiun QFE (${this.ctx.qfe.toFixed(1)} hPa).`,
-          "Untuk stasiun di atas permukaan laut, QFF harus >= QFE."
-        );
-      } else if (diffP >= 220) {
-        this.addDiag(
-          -1,
-          "3P0P0P0P0 / 4PPPP",
-          "Lintas Seksi",
-          "warning",
-          `Selisih QFF dan QFE (${diffP.toFixed(1)} hPa) sangat besar (setara elevasi > 2.000 mdpl).`,
-          "Periksa kembali pembacaan barometer QFE/QFF atau tanda ribuan tekanan jika stasiun bukan di pegunungan tinggi."
-        );
-      }
     }
     if (this.ctx.expect_5F24) {
       this.addDiag(
@@ -1617,7 +1876,7 @@ var SynopValidatorJS = class {
         "333 555ss",
         "Seksi 3",
         "error",
-        "Angka pengenal Sandi 5F24F24F24F24 salah atau sandi 5F24F24F24F24 tidak dimasukkan setelah 555ss.",
+        "Aturan WMO Region V / ME-48 BMKG: Kelompok 5F24F24F24F24 wajib dimasukkan setelah 555ss.",
         "Tambahkan kelompok 5F24F24F24F24 (contoh: 51560) tepat setelah 55508."
       );
     }
@@ -1626,9 +1885,9 @@ var SynopValidatorJS = class {
         this.addDiag(
           -1,
           "333 2snTnTnTn",
-          "Aturan BMKG",
+          "Aturan ME-48 BMKG",
           "warning",
-          `Suhu minimum (2snTnTnTn) dilaporkan pada ${String(gg).padStart(2, "0")}:00 UTC. Di Indonesia kelompok ini standar dilaporkan pada 00:00 UTC.`,
+          `Suhu minimum (2snTnTnTn) dilaporkan pada ${String(gg).padStart(2, "0")}:00 UTC. Standar ME-48 BMKG dilaporkan pada 00:00 UTC.`,
           "Pastikan jam pengamatan pada Seksi 0 adalah 00 UTC jika mengirim suhu minimum."
         );
       }
@@ -1636,9 +1895,9 @@ var SynopValidatorJS = class {
         this.addDiag(
           -1,
           "333 7R24R24R24R24",
-          "Aturan BMKG",
+          "Aturan ME-48 BMKG",
           "warning",
-          `Curah hujan 24 jam (7R24R24R24R24) dilaporkan pada ${String(gg).padStart(2, "0")}:00 UTC. Standar Indonesia wajib pada 00:00 UTC.`,
+          `Curah hujan 24 jam (7R24R24R24R24) dilaporkan pada ${String(gg).padStart(2, "0")}:00 UTC. Standar ME-48 BMKG dilaporkan pada 00:00 UTC.`,
           "Pastikan jam pengamatan adalah 00 UTC untuk laporan hujan 24 jam."
         );
       }
@@ -1646,16 +1905,16 @@ var SynopValidatorJS = class {
         this.addDiag(
           -1,
           "333 1snTxTxTx",
-          "Aturan BMKG",
+          "Aturan ME-48 BMKG",
           "warning",
-          `Suhu maksimum (1snTxTxTx) dilaporkan pada ${String(gg).padStart(2, "0")}:00 UTC. Di Indonesia kelompok ini standar dilaporkan pada 12:00 UTC.`,
+          `Suhu maksimum (1snTxTxTx) dilaporkan pada ${String(gg).padStart(2, "0")}:00 UTC. Standar ME-48 BMKG dilaporkan pada 12:00 UTC.`,
           "Pastikan jam pengamatan pada Seksi 0 adalah 12 UTC jika mengirim suhu maksimum."
         );
       }
     }
   }
 };
-async function onRequestPost2(context) {
+async function onRequestPost3(context) {
   try {
     const body = await context.request.json();
     const rawText = String(body.synop_text || "");
@@ -1672,7 +1931,7 @@ async function onRequestPost2(context) {
     });
   }
 }
-__name(onRequestPost2, "onRequestPost");
+__name(onRequestPost3, "onRequestPost");
 
 // ../.wrangler/tmp/pages-fDZ3lZ/functionsRoutes-0.09566806020202767.mjs
 var routes = [
@@ -1684,11 +1943,18 @@ var routes = [
     modules: [onRequestPost]
   },
   {
-    routePath: "/api/synop",
+    routePath: "/api/suhu-tekanan",
     mountPath: "/api",
     method: "POST",
     middlewares: [],
     modules: [onRequestPost2]
+  },
+  {
+    routePath: "/api/synop",
+    mountPath: "/api",
+    method: "POST",
+    middlewares: [],
+    modules: [onRequestPost3]
   }
 ];
 
@@ -2201,7 +2467,7 @@ var jsonError = /* @__PURE__ */ __name(async (request, env, _ctx, middlewareCtx)
 }, "jsonError");
 var middleware_miniflare3_json_error_default = jsonError;
 
-// ../.wrangler/tmp/bundle-tMojzS/middleware-insertion-facade.js
+// ../.wrangler/tmp/bundle-TP1C3T/middleware-insertion-facade.js
 var __INTERNAL_WRANGLER_MIDDLEWARE__ = [
   middleware_ensure_req_body_drained_default,
   middleware_miniflare3_json_error_default
@@ -2233,7 +2499,7 @@ function __facade_invoke__(request, env, ctx, dispatch, finalMiddleware) {
 }
 __name(__facade_invoke__, "__facade_invoke__");
 
-// ../.wrangler/tmp/bundle-tMojzS/middleware-loader.entry.ts
+// ../.wrangler/tmp/bundle-TP1C3T/middleware-loader.entry.ts
 var __Facade_ScheduledController__ = class ___Facade_ScheduledController__ {
   constructor(scheduledTime, cron, noRetry) {
     this.scheduledTime = scheduledTime;
